@@ -60,11 +60,16 @@ uvx pre-commit run -a              # ruff, ruff-format, bandit
 ADK_WEB_DEV_AUTH=true uv run adk web --session_service_uri=patched-sqlite:// --memory_service_uri=memory://
 ```
 
-Shell and browser tools need the matching Compose services (`code-executor`, `openclaw-browser`). Slack needs the app from [docs/slackbot/SLACK_SETUP.md](slackbot/SLACK_SETUP.md), then the bot and its API:
+Shell and browser tools need the matching Compose services (`code-executor`, `openclaw-browser`) and the host URLs in `.env`; see the [README](../README.md#5-set-up-adk-web). Slack needs the app from [docs/slackbot/SLACK_SETUP.md](slackbot/SLACK_SETUP.md), then the bot and its API, either as two local processes:
 
 ```bash
 uv run python adk_server.py          # API the Slack bot calls, port 8000
 uv run python -m slack_app.app       # needs slack_app/.env.slackapp
+```
+
+or in Compose (not both: each binds port 8000):
+
+```bash
 docker compose up --build adk-server slack-bot code-executor openclaw-browser
 ```
 
