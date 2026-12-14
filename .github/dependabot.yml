@@ -20,3 +20,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The Dockerfile needs the distro's Python 3.12. A new Ubuntu release
+      # changes that, so upgrade the base image by hand.
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major"]
