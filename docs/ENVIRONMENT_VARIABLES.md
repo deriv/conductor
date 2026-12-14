@@ -1,6 +1,6 @@
 # Environment Variables Configuration
 
-This document describes the most important environment variables read by the Conductor server application. The authoritative list (with defaults) is the `Settings` class in [`src/config/settings.py`](../../src/config/settings.py); anything defined there can be overridden by an environment variable of the same name.
+This document describes the most important environment variables read by the Conductor server application. The authoritative list (with defaults) is the `Settings` class in [`src/config/settings.py`](../src/config/settings.py); anything defined there can be overridden by an environment variable of the same name.
 
 ## Table of Contents
 
@@ -30,7 +30,7 @@ The app starts with an empty environment, but these are needed for any useful de
 | `CONDUCTOR_GITHUB_APP_ID` / `CONDUCTOR_GITHUB_APP_PRIVATE_KEY` (aliases `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY`; `GITHUB_APP_CLIENT_ID` also sets the app id) | GitHub App credentials used for all GitHub API and git operations | — | Secret |
 | `ADK_INTERNAL_SERVICE_TOKEN` | Shared secret for Slack bot → ADK server calls. Required by `docker-compose.yml` | — | Secret |
 
-> GitHub access uses short-lived GitHub App installation tokens (see [`src/github_app/`](../../src/github_app/__init__.py) and the [GitHub App setup guide](../core_automation/github-app-setup-guide.md)). A static `GH_TOKEN` personal access token is **not** read by the server; the app sets `GH_TOKEN` itself per `gh` CLI call.
+> GitHub access uses short-lived GitHub App installation tokens (see [`src/github_app/`](../src/github_app/__init__.py) and the [GitHub App setup guide](core_automation/github-app-setup-guide.md)). A static `GH_TOKEN` personal access token is **not** read by the server; the app sets `GH_TOKEN` itself per `gh` CLI call.
 
 ---
 
@@ -139,6 +139,12 @@ Actions secrets for `scripts/ci/prepare_ssh_key.py`.
 | `LOG_LEVEL` | Logging level | `INFO` | environment |
 | `CORS_ORIGINS` | Comma-separated allowed CORS origins (empty = deny all) | *(empty)* | environment |
 | `TEMP_PATH` | Temporary file path | `/tmp` | environment |
+| `CODE_EXECUTOR_URL` | Code executor base URL. Compose sets `http://code-executor:8001`; from the host use `http://localhost:8001` | *(empty — shell tools fail)* | environment |
+| `CODE_EXECUTOR_SECRET` | Shared secret with the executor; must match `code_executor/.env` | *(empty)* | **Secret** |
+| `CODE_EXECUTOR_WORKSPACE_PATH` | The executor's workspace root: `/workspace` for the Compose container, `/tmp` for a bare-metal executor | `/tmp` | environment |
+| `BROWSER_SERVER_URL` | Playwright browser service. Compose sets `http://openclaw-browser:18788`; from the host use `http://localhost:18788` | `http://openclaw-browser:18788` | environment |
+
+Running on a server: see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 

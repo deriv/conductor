@@ -70,7 +70,7 @@ Shared by both
 
 - **Python 3.13** (see [`.python-version`](.python-version); `pyproject.toml` allows ≥3.12) and **[uv](https://github.com/astral-sh/uv)**
 - An **OpenAI-compatible [LiteLLM proxy](https://docs.litellm.ai/docs/proxy/quick_start)** (see [Models](#models)) — required for an agent to reply
-- **Docker Compose** or **Podman + podman-compose** to run Slack, the sandboxed shell, or the browser. ADK web can run with `uv` alone
+- **Docker Compose** or **Podman + podman-compose** to run Slack, the sandboxed shell, or the browser. ADK web can run with `uv` alone. `adk-server` and `slack-bot` build for `linux/amd64` by default; on Apple Silicon or other ARM hosts set `PLATFORM=linux/arm64` in `.env` to skip slow emulated builds
 - **Node.js** and the **[Supabase CLI](https://supabase.com/docs/guides/cli)** (`npx supabase`), when you want hosted session memory and knowledge bases
 - A **GitHub App** ([setup guide](docs/core_automation/github-app-setup-guide.md)) for git and pull requests
 - A **Slack app** ([setup guide](docs/slackbot/SLACK_SETUP.md)) for the Slack interface
@@ -150,10 +150,19 @@ ADK_WEB_DEV_AUTH=true uv run adk web --session_service_uri=patched-sqlite:// --m
 
 The ADK web server has no authentication, and `ADK_WEB_DEV_AUTH=true` makes every session a write-level developer. Keep it on localhost. Set that variable only on the `adk web` command line (Compose sets it on the `adk-web` service only); never put it in `.env`, which `adk-server` also loads.
 
-Shell and git tools need the code executor. Browser tools need the browser service. Set `CODE_EXECUTOR_URL` and `CODE_EXECUTOR_SECRET` in `.env` to match `code_executor/.env`, then:
+Shell and git tools need the code executor. Browser tools need the browser service. Start both in Compose (published on `127.0.0.1:8001` and `127.0.0.1:18788`):
 
 ```bash
 docker compose up --build code-executor openclaw-browser
+```
+
+Then uncomment these in `.env` (the secret must match `code_executor/.env`) and restart `adk web`:
+
+```env
+CODE_EXECUTOR_URL=http://localhost:8001
+CODE_EXECUTOR_SECRET=<same value as code_executor/.env>
+CODE_EXECUTOR_WORKSPACE_PATH=/workspace
+BROWSER_SERVER_URL=http://localhost:18788
 ```
 
 To run the UI in Compose instead (port `${ADK_WEB_PORT_EXTERNAL:-8080}`, memory via `ADK_MEMORY_SERVICE_URI`, default `memory://`):
@@ -207,7 +216,7 @@ uv run python -m slack_app.app     # terminal 2 — Slack Bolt, Socket Mode
 | `adk-web` | ADK web UI, port `${ADK_WEB_PORT_EXTERNAL:-8080}` |
 | `adk-server` | FastAPI backend the Slack bot calls, port `${ADK_SERVER_PORT:-8000}` |
 | `slack-bot` | Slack Bolt (Socket Mode) |
-| `code-executor` | Sandboxed command runner (port 8001, internal) |
+| `code-executor` | Sandboxed command runner, port `8001` (localhost only) |
 | `openclaw-browser` | Playwright browser (port 18788) |
 
 **Check it in Slack**
@@ -285,7 +294,7 @@ GitHub Actions workflow YAML is not included in this repository. The guides unde
 
 ## Security
 
-- **ADK API**: every path except health checks and a few internal endpoints (which require `ADK_INTERNAL_SERVICE_TOKEN`) requires a **Cloudflare Access JWT** validated against `CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUDIENCE_TAG` (per-path levels in `PATH_AUTH_CONFIGS`). The Slack bot authenticates with the shared `ADK_INTERNAL_SERVICE_TOKEN` instead. Put Cloudflare Access (or equivalent) in front of any internet-facing deployment.
+- **ADK API**: every path except health checks and a few internal endpoints (which require `ADK_INTERNAL_SERVICE_TOKEN`) requires a **Cloudflare Access JWT** validated against `CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUDIENCE_TAG` (per-path levels in `PATH_AUTH_CONFIGS`). The Slack bot authenticates with the shared `ADK_INTERNAL_SERVICE_TOKEN` instead. Put Cloudflare Access (or equivalent) in front of any internet-facing deployment; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Slack users**: authorized from the built-in email lists `CONDUCTOR_WRITE_USERS` (all agents) and `CONDUCTOR_READ_USERS` (only `CONDUCTOR_READ_ONLY_AGENTS`), or from Okta groups when Okta is configured. Anyone else can only file an access request. **With neither configured (the default), the bot fails closed and refuses user requests**; only bots listed in `SLACK_BOTS_USER_ID` are served, with the scopes in `SLACK_BOTS_SCOPES`.
 - **Tool-level authorization**: write-capable tools deny calls without an authorization context (`AUTHZ_STRICT_MODE=true`, the default). The local ADK web UI is the one exception, via `ADK_WEB_DEV_AUTH=true`; never set that on a shared deployment.
 - **GitHub**: short-lived per-org GitHub App installation tokens, restricted to `ALLOWED_GITHUB_ORGS`.
@@ -315,6 +324,7 @@ uvx pre-commit run -a     # ruff + ruff-format + bandit (or `make pre-flight` wi
 | Change the code | [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Create the GitHub App | [docs/core_automation/github-app-setup-guide.md](docs/core_automation/github-app-setup-guide.md) |
 | Look up an environment variable | [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md) |
+| Deploy to a server | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 
 ADK web and Slack talk to the same agents. Put environment-specific configuration in `.env` files and never commit them.
 

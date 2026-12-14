@@ -195,6 +195,10 @@ services:
       context: .
       dockerfile: Dockerfile.executor
     container_name: code-executor
+    # Localhost only, so `uv run adk web` / `adk_server.py` on the host can reach
+    # it (CODE_EXECUTOR_URL=http://localhost:8001). Every call needs CODE_EXECUTOR_SECRET.
+    ports:
+      - "127.0.0.1:8001:8001"
     environment:
       # Forward from repo-root .env so TestMu HyperExecute / Playwright runs work
       # in /workspace/exec without duplicating secrets in code_executor/.env.
