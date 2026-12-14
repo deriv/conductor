@@ -15,7 +15,7 @@ We apply security fixes to the latest release. We encourage you to always run th
 
 If you discover a security vulnerability, please report it responsibly:
 
-Use **[Report a vulnerability](https://github.com/deriv-com/conductor/security/advisories/new)** on this project's Security page. Reports go privately to the Conductor maintainers; do not create a report on a fork.
+Use **[Report a vulnerability](https://github.com/deriv/conductor/security/advisories/new)** on this project's Security page. Reports go privately to the Conductor maintainers; do not create a report on a fork.
 
 If private reporting is unavailable, email `security@deriv.com`, the contact published in [Deriv's security reporting policy](https://deriv.com/terms-and-conditions/bug-bounty-program-terms). Do not include vulnerability details in a public issue. Reporting a Conductor issue does not imply eligibility for a bug bounty.
 

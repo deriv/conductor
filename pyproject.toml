@@ -61,8 +61,8 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/deriv-com/conductor"
-Issues = "https://github.com/deriv-com/conductor/issues"
+Repository = "https://github.com/deriv/conductor"
+Issues = "https://github.com/deriv/conductor/issues"
 
 [tool.uv]
 # Force a newer pyiceberg than what storage3 pins. pyiceberg 0.10.0 ships no

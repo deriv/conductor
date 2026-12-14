@@ -28,7 +28,7 @@ New to the codebase? Read [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) bef
 ### Local Setup
 
 ```bash
-git clone https://github.com/deriv-com/conductor.git
+git clone https://github.com/deriv/conductor.git
 cd conductor
 uv sync
 cp .env.example .env

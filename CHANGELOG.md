@@ -71,4 +71,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Org-skills sync (disabled by default; configure via `skills-lock.json`)
 - MIT License
 
-[Unreleased]: https://github.com/deriv-com/conductor/commits/master
+[Unreleased]: https://github.com/deriv/conductor/commits/master

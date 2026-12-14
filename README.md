@@ -86,7 +86,7 @@ gateway for remote access.
 ### 1. Clone and install dependencies
 
 ```bash
-git clone https://github.com/deriv-com/conductor.git
+git clone https://github.com/deriv/conductor.git
 cd conductor
 uv sync          # or: make sync
 ```
