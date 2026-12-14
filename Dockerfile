@@ -6,7 +6,7 @@
 # this image only needs Python 3.12, Node.js, git, and an SSH client — all
 # installed in the apt layer below.
 # ============================================================================
-FROM ubuntu:24.04@sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8
+FROM ubuntu:24.10@sha256:cdf755952ed117f6126ff4e65810bf93767d4c38f5c7185b50ec1f1078b464cc
 
 # Portable ARM crypto avoids illegal instructions in virtualized CPU feature
 # detection while retaining patched cryptography/OpenSSL releases.
