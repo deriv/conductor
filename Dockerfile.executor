@@ -61,10 +61,10 @@ RUN set -eux; \
     rm -f /tmp/atlas; \
     atlas version
 
-# ── Node.js 22 ───────────────────────────────────────────────────────────────
+# ── Node.js 26 ───────────────────────────────────────────────────────────────
 # Keyring + apt source written directly instead of piping NodeSource's
-# setup_22.x script into bash: apt then verifies every package signature.
-ARG NODE_MAJOR=22
+# setup_26.x script into bash: apt then verifies every package signature.
+ARG NODE_MAJOR=26
 RUN set -eux; \
     mkdir -p /etc/apt/keyrings; \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
