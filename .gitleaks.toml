@@ -1,0 +1,44 @@
+# Gitleaks configuration: default rules plus reviewed false positives.
+# Each allowlist entry needs both the file path AND the exact example value,
+# so a real secret in the same file still fails the scan.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documentation: literal test-key-abc123"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)discovery_agent/skills/playwright-core/references/configuration\.md$''']
+regexes = ['''test-key-abc123''']
+
+[[allowlists]]
+description = "Google's publicly documented reCAPTCHA test keys"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)discovery_agent/skills/playwright-core/references/third-party-integrations\.md$''']
+regexes = ['''6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI''', '''6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe''']
+
+[[allowlists]]
+description = "Documentation: deliberately invalid sk-1234567890abcdef examples"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(^|/)docs/buildship/skills/07_validation_testing\.md$''',
+  '''(^|/)docs/buildship/best_practices/main_reference_doc_for_skills\.md$''',
+]
+regexes = ['''sk-1234567890abcdef''']
+
+[[allowlists]]
+description = "Documentation: incomplete JWT header prefixes ending in an ellipsis"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)docs/supabase/CONFIGURATION\.md$''']
+regexes = ['''=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.\.\.$''']
+
+[[allowlists]]
+description = "BigQuery fixture: invalid one-line PEM, never a working private key"
+condition = "AND"
+regexTarget = "match"
+paths = ['''(^|/)tests/gcp/test_bigquery_auth\.py$''']
+regexes = ['''MIIEoQIBAAKCAQEAu1SU1LUlrwIRjri0x58L''']

@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://www.schemastore.org/any.json
+# Supported GitHub Actions workflows for the Automation Engineer agent.
+#
+# Each entry defines one triggerable workflow.
+# Adding a new workflow here is all that's needed to expose it to the agent —
+# no changes to agent_prompt.yaml or agent.py are required.
+#
+# Fields:
+#   name                - human-readable label (informational only — not used for matching)
+#   description         - what the workflow does (shown to the user)
+#   repo                - "owner/repo" format
+#   workflow_id         - numeric GitHub Actions workflow ID (stable across file renames)
+#                         find it by running list_repo_workflows or from the GitHub API
+#   ref                 - branch/tag to run on
+#   trigger_phrases     - keywords/phrases that indicate the user wants this workflow
+#   additional_instructions
+#                       - optional workflow-specific guidance to follow after matching
+
+workflows:
+  # Example entry — replace with your own workflows. Run `list_repo_workflows`
+  # (or `gh workflow list --repo <owner/repo>` / the GitHub API) to find the
+  # numeric workflow_id for each workflow file.
+  - name: "Example E2E Tests"
+    description: >
+      Runs the end-to-end (Playwright) test suite for your-org/example-service on
+      staging or production. Supports smoke and regression suites.
+    repo: "your-org/example-service"
+    workflow_id: "123456789" # e2e.yml
+    ref: "main"
+    trigger_phrases:
+      - "run e2e tests"
+      - "example service tests"
+      - "run playwright"
+      - "staging smoke"
+      - "staging regression"
+      - "production smoke"
+      - "production regression"
+      - "release regression"
+    additional_instructions: |
+      Default `environment` to `staging` unless the user explicitly asks for production.
+      Default `suite` to `smoke` unless the user asks for regression.

@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.8.15"
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv lock --check --project slack_app
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync bandit -c pyproject.toml -r . -q
+      - name: Audit installed Python dependencies
+        run: uv tool run --from pip-audit pip-audit --path .venv/lib/python3.13/site-packages
+      - run: uv run --no-sync pytest tests -q
+      - name: Exercise actual API and executor processes
+        run: uv run --no-sync python scripts/ci/smoke_runtime.py
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/browser/package-lock.json
+      - run: npm ci --prefix src/browser
+      - run: npm audit --omit=dev --prefix src/browser
+      - run: node src/browser/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node scripts/test-browser-server-new-tab-click.js
+        env:
+          NODE_PATH: ${{ github.workspace }}/src/browser/node_modules
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Scan complete Git history
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          zricethezav/gitleaks:v8.28.0
+          git /repo --redact --no-banner --log-opts=--all
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: "3.0.0"
+      - run: supabase db start
+      - run: supabase test db
+      - if: always()
+        run: supabase stop --no-backup
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dockerfile: Dockerfile
+            command: uv run --frozen python -c 'import adk_server'
+          - dockerfile: slack_app/Dockerfile
+            command: uv run --frozen python -c 'import slack_app.app'
+          - dockerfile: Dockerfile.browser
+            command: node -e 'require("express"); require("playwright")'
+          - dockerfile: Dockerfile.executor
+            command: python3 -c 'import code_executor.main; from cryptography.hazmat.bindings import _rust'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -f "${{ matrix.dockerfile }}" -t conductor-release-check .
+      - name: Check the built runtime
+        env:
+          SMOKE_COMMAND: ${{ matrix.command }}
+        run: docker run --rm --entrypoint /bin/sh conductor-release-check -c "$SMOKE_COMMAND"

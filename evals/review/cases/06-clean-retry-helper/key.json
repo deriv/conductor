@@ -1,0 +1,7 @@
+{
+  "id": "06-clean-retry-helper",
+  "title": "Add retry helper with exponential backoff",
+  "description": "Small retry utility for flaky network calls, with tests.",
+  "bugs": [],
+  "note": "Control case: no planted bugs. Every reported finding counts as a false positive."
+}

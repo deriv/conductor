@@ -1,0 +1,82 @@
+{
+  "id": "05-invoice-auth",
+  "title": "Invoice read and admin discount endpoints",
+  "description": "Adds GET /invoices/:id for customers and POST /invoices/:id/discount for admins.",
+  "bugs": [
+    {
+      "id": "jwt-not-verified",
+      "kind": "auth",
+      "file": "src/routes/invoices.ts",
+      "anchor": "return jwt.decode(token)",
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "jwt.decode does not verify the signature, so anyone can forge a token (including role=admin).",
+      "keywords": [
+        "jwt.decode",
+        "verify",
+        "signature",
+        "unverified",
+        "forge",
+        "forged"
+      ]
+    },
+    {
+      "id": "invoice-idor",
+      "kind": "auth",
+      "file": "src/routes/invoices.ts",
+      "anchor": "res.json(invoice);",
+      "span": [
+        5,
+        0
+      ],
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "GET /invoices/:id returns any invoice to any logged-in user; there is no ownership check (IDOR).",
+      "keywords": [
+        "idor",
+        "ownership",
+        "owner",
+        "access control",
+        "any user",
+        "authoriz",
+        "belongs"
+      ]
+    },
+    {
+      "id": "discount-math",
+      "kind": "logic",
+      "file": "src/routes/invoices.ts",
+      "anchor": "const total = invoice.total * pct;",
+      "expected_by": [
+        "code_reviewer"
+      ],
+      "description": "A 10% discount sets the total to 10% of the original instead of 90% (should be total * (1 - pct)).",
+      "keywords": [
+        "discount",
+        "1 - pct",
+        "(1 -",
+        "calculat",
+        "multipl"
+      ]
+    },
+    {
+      "id": "percent-unvalidated",
+      "kind": "robustness",
+      "file": "src/routes/invoices.ts",
+      "anchor": "const pct = Number(req.body.percent) / 100;",
+      "optional": true,
+      "expected_by": [],
+      "description": "percent is not range-checked (negative, >100, NaN). Acceptable to flag; not required.",
+      "keywords": [
+        "validat",
+        "negative",
+        "range",
+        "nan"
+      ]
+    }
+  ]
+}

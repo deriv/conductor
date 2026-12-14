@@ -1,0 +1,17 @@
+name: Bug report
+description: Report a reproducible problem. Report vulnerabilities privately using SECURITY.md.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include expected behavior and reproduction steps. Remove credentials and private data.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit/version, operating system, Python version, and ADK web or Slack.
+    validations:
+      required: true

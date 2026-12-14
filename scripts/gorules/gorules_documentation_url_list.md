@@ -1,0 +1,17 @@
+developers:https://docs.gorules.io/reference/json-decision-model-jdm
+intro:https://docs.gorules.io/docs/intro
+user_manual/expression_language:https://docs.gorules.io/docs/expression-language
+user_manual/expression_language:https://docs.gorules.io/docs/string
+user_manual/expression_language:https://docs.gorules.io/docs/number
+user_manual/expression_language:https://docs.gorules.io/docs/boolean
+user_manual/expression_language:https://docs.gorules.io/docs/date-and-time
+user_manual/expression_language:https://docs.gorules.io/docs/array
+user_manual/expression_language:https://docs.gorules.io/docs/context
+user_manual/decisions:https://docs.gorules.io/docs/decisions
+user_manual/decisions:https://docs.gorules.io/docs/decision-table
+user_manual/decisions:https://docs.gorules.io/docs/function
+user_manual/decisions:https://docs.gorules.io/docs/expression
+user_manual/decisions:https://docs.gorules.io/docs/switch
+user_manual/decisions:https://docs.gorules.io/docs/simulator
+data_flow:https://docs.gorules.io/docs/data-flow
+loops:https://docs.gorules.io/docs/loops

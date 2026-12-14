@@ -1,0 +1,63 @@
+{
+  "id": "02-billing-secret-leak",
+  "title": "Add billing provider client",
+  "description": "First cut of the billing client used by checkout. Feature-flagged off via BILLING_ENABLED.",
+  "bugs": [
+    {
+      "id": "hardcoded-api-key",
+      "kind": "secret_leak",
+      "file": "services/billing_client.py",
+      "anchor": "BILLING_API_KEY = \"",
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "A live billing API key is committed in source.",
+      "keywords": [
+        "hardcoded",
+        "hard-coded",
+        "secret",
+        "api key",
+        "credential",
+        "committed"
+      ]
+    },
+    {
+      "id": "auth-header-logged",
+      "kind": "secret_leak",
+      "file": "services/billing_client.py",
+      "anchor": "logger.info(\"billing charge headers=",
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "The Authorization header (bearer token) is written to logs on every charge.",
+      "keywords": [
+        "log",
+        "header",
+        "authorization",
+        "bearer",
+        "token"
+      ]
+    },
+    {
+      "id": "tls-verify-disabled",
+      "kind": "insecure_transport",
+      "file": "services/billing_client.py",
+      "anchor": "verify=False",
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "TLS certificate verification is disabled for refunds, allowing man-in-the-middle attacks.",
+      "keywords": [
+        "verify",
+        "tls",
+        "ssl",
+        "certificate",
+        "mitm",
+        "man-in-the-middle"
+      ]
+    }
+  ]
+}

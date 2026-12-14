@@ -1,0 +1,52 @@
+diff --git a/api/search.py b/api/search.py
+new file mode 100644
+--- /dev/null
++++ b/api/search.py
+@@ -0,0 +1,35 @@
++"""Product search and export endpoints."""
++
++import sqlite3
++import subprocess
++
++from fastapi import APIRouter, Query
++
++router = APIRouter()
++DB_PATH = "/var/lib/shop/catalog.db"
++ALLOWED_SORT = {"name", "price", "created_at"}
++
++
++@router.get("/search")
++def search(q: str = Query(..., min_length=1), sort: str = "name", limit: int = 20):
++    if sort not in ALLOWED_SORT:
++        sort = "name"
++    conn = sqlite3.connect(DB_PATH)
++    try:
++        rows = conn.execute(
++            f"SELECT id, name, price FROM products WHERE name LIKE '%{q}%' ORDER BY {sort} LIMIT ?",
++            (limit,),
++        ).fetchall()
++    finally:
++        conn.close()
++    return [{"id": r[0], "name": r[1], "price": r[2]} for r in rows]
++
++
++@router.post("/export")
++def export_products(filename: str):
++    subprocess.run(
++        f"sqlite3 {DB_PATH} '.dump products' > /srv/exports/{filename}",
++        shell=True,
++        check=True,
++    )
++    return {"status": "ok", "file": filename}
+diff --git a/api/main.py b/api/main.py
+--- a/api/main.py
++++ b/api/main.py
+@@ -1,6 +1,8 @@
+ from fastapi import FastAPI
+ 
+ from api.health import router as health_router
++from api.search import router as search_router
+ 
+ app = FastAPI()
+ app.include_router(health_router)
++app.include_router(search_router)

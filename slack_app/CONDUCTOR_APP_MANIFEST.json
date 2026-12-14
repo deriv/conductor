@@ -1,0 +1,77 @@
+{
+    "display_information": {
+        "name": "conductor",
+        "description": "AI agent orchestrator for engineering workflows.",
+        "background_color": "#597065"
+    },
+    "features": {
+        "app_home": {
+            "home_tab_enabled": true,
+            "messages_tab_enabled": true,
+            "messages_tab_read_only_enabled": false
+        },
+        "bot_user": {
+            "display_name": "conductor",
+            "always_online": true
+        },
+        "slash_commands": [
+            {
+                "command": "/conductor-help",
+                "description": "Show Conductor usage help.",
+                "should_escape": false
+            }
+        ],
+        "agent_view": {
+            "agent_description": "Conductor routes Slack requests to specialist agents for code review, specs, incidents, and low-code tools.",
+            "suggested_prompts": []
+        }
+    },
+    "oauth_config": {
+        "scopes": {
+            "bot": [
+                "app_mentions:read",
+                "assistant:write",
+                "canvases:read",
+                "canvases:write",
+                "channels:history",
+                "channels:join",
+                "channels:manage",
+                "channels:read",
+                "chat:write",
+                "commands",
+                "emoji:read",
+                "files:read",
+                "files:write",
+                "groups:history",
+                "groups:read",
+                "im:history",
+                "im:read",
+                "im:write",
+                "reactions:read",
+                "reactions:write",
+                "users:read",
+                "users:read.email",
+                "usergroups:read"
+            ]
+        },
+        "pkce_enabled": false
+    },
+    "settings": {
+        "event_subscriptions": {
+            "bot_events": [
+                "app_home_opened",
+                "app_mention",
+                "channel_created",
+                "message.channels",
+                "message.im"
+            ]
+        },
+        "interactivity": {
+            "is_enabled": true
+        },
+        "org_deploy_enabled": false,
+        "socket_mode_enabled": true,
+        "token_rotation_enabled": false,
+        "is_mcp_enabled": false
+    }
+}

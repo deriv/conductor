@@ -1,0 +1,254 @@
+[project]
+name = "conductor"
+version = "0.1.0"
+description = "AI agent orchestration platform for low-code tools — GoRules, BuildShip, Supabase, Datadog, incident.io, and more"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.14.2",
+    "cryptography>=50.0.0",
+    "deepeval>=3.7.5",
+    "faiss-cpu>=1.13.1",
+    "fastapi>=0.120.0",
+    "gitpython>=3.2.1",
+    "google-adk[mcp]>=2.8.0,<3.0.0",
+    "google-cloud-bigquery>=3.41.0",
+    "httpx>=0.28.1",
+    "instructor>=1.15.0",
+    "langchain-core>=1.2.28",
+    "langchain-openai>=1.1.14",
+    "langfuse>=3.10.1",
+    "litellm>=1.100.4",
+    "markdown-to-mrkdwn>=0.2.0",
+    "openai>=2.6.0",
+    "openinference-instrumentation-google-adk>=0.1.6",
+    "pyfakefs>=5.10.1",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.2.0",
+    "pytest-cov>=7.0.0",
+    "pytest-xdist>=3.8.0",
+    "pytest-mock>=3.15.1",
+    "python-dotenv>=1.2.2",
+    "pyyaml>=6.0.3",
+    "requests>=2.33.0",
+    "slack-bolt>=1.28.0",
+    "sqlmodel>=0.0.22",
+    "sqlglot>=30.6.0",
+    "structlog>=25.4.0",
+    "supabase>=2.27.1",
+    "tiktoken>=0.12.0",
+    "uvicorn>=0.38.0",
+    "zen-engine>=0.50.0",
+    "langchain-community>=0.4.1",
+    "anthropic>=0.87.0",
+    "apscheduler>=3.10,<4.0",
+    "slowapi>=0.1.9",
+    "filelock>=4.2.1",
+    "presidio-analyzer==2.2.362",
+    "presidio-anonymizer==2.2.362",
+    "pyjwt[crypto]>=2.15.0",
+    "seaborn>=0.13.2",
+    "matplotlib>=3.9.0",
+    "mistune>=3.0.0",
+    "weasyprint>=70.0",
+    "pypdfium2>=5.14,<6",
+    "cachetools>=6.2.3",
+    "en-core-web-lg",
+    "pillow>=13.0.0",
+    "numpy>=2.3.5",
+    "pydantic-evals>=2.53.0",
+]
+
+[project.urls]
+Repository = "https://github.com/deriv-com/conductor"
+Issues = "https://github.com/deriv-com/conductor/issues"
+
+[tool.uv]
+# Force a newer pyiceberg than what storage3 pins. pyiceberg 0.10.0 ships no
+# Linux aarch64 wheel and its sdist is broken (no pyproject.toml at build root),
+# which makes `uv sync` fail when building the container on arm64 hosts.
+# pyiceberg >=0.11.0 publishes both manylinux_aarch64 and musllinux_aarch64 wheels.
+override-dependencies = [
+    "pyiceberg>=0.11.0",
+    # google-adk >=1.28 passes sampling_capabilities to mcp.ClientSession (needs mcp>=1.24).
+    # semgrep still declares mcp==1.23.3; override so TestMu/Datadog/PostHog MCP toolsets load.
+    # 1.30.0 closes the bearer-token, redirect, and output-schema advisories.
+    "mcp>=1.30.0,<2.0.0",
+    # google-adk and semgrep still allow OpenTelemetry below the patched release.
+    # 1.45.1 fixes unbounded tracestate parsing. This is above ADK's declared cap.
+    "opentelemetry-api>=1.45.1",
+    "opentelemetry-sdk>=1.45.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.1",
+    # Transitive floors. Parent packages still allow the vulnerable releases.
+    "aiohttp>=3.14.4",
+    "anyio>=4.14.2",
+    "authlib>=1.9.1",
+    "brotli>=1.2.1",
+    "brotlicffi>=1.2.1.0",
+    "certifi>=2026.10.18",
+    "fsspec>=2026.6.0",
+    "graphql-core>=3.2.12",
+    "joserfc>=1.7.6",
+    "msgpack>=1.2.3",
+    "multidict>=6.9.1",
+    "pip>=26.2.0",
+    "pyasn1>=0.6.5",
+    "pyjwt>=2.15.0",
+    "setuptools>=84.1.0",
+    "soupsieve>=4.0.0",
+    "urllib3>=2.8.0",
+    "werkzeug>=3.1.9",
+]
+
+[tool.uv.sources]
+en-core-web-lg = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl" }
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+exclude = [
+    ".venv",
+    "migrations",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint]
+select = [
+  "E",  # pycodestyle errors
+  "F",  # pyflakes
+  "W",  # pycodestyle warnings
+  "D",   # pydocstyle (docstring conventions)
+  "B",  # flake8-bugbear (common bugs & likely errors)
+  "I",  # isort (import order)
+  "C4", # flake8-comprehensions
+  "DTZ", # flake8-datetimez
+  "Q",  # flake8-quotes (enforce quote consistency)
+  "ANN", # flake8-annotations (type annotations)
+  "UP", # pyupgrade (old Python syntax)
+  "PL", # pylint (various)
+  "T201", # Remove print statements
+  "FAST", # FastAPI
+  "NPY", # Numpy
+]
+ignore = [
+    "E501",
+    "D203",
+    "D213",
+    "UP045",
+    # Legacy codebase allowances — tighten incrementally per package.
+    "PLR2004",
+    "PLR0913",
+    "PLR0912",
+    "PLR0915",
+    "PLR0911",
+    "ANN401",
+    "ANN001",
+    "ANN201",
+    "ANN202",
+    "ANN003",
+    "ANN002",
+    "D100",
+    "D101",
+    "D102",
+    "D103",
+    "D104",
+    "D105",
+    "D107",
+    "D205",
+    "D401",
+    "D417",
+    "E402",
+    "PLW0603",
+    "B007",
+    "B905",
+    "B904",
+    "PLW2901",
+    "PLR0124",
+    "B023",
+    "DTZ005",
+    "PLR1704",
+    "PLC0415",
+    # `from x import Y as Y` is the standard explicit re-export idiom (PEP 484);
+    # keep it instead of stripping the alias.
+    "PLC0414",
+]
+unfixable = ["B"]  # Don't auto-fix bugbear violations
+
+[tool.ruff.lint.per-file-ignores]
+"verify_stream_close_delay.py" = [
+    # Manual verification script — the stdout timing timeline is its deliverable.
+    "T201",
+]
+"tests/**/*.py" = [
+    "ANN",
+    "D",
+    "PLR",
+    "PLW0108",
+    "T201",
+    "B017",
+    "F841",
+    "E402",
+    "B007",
+    "B905",
+    "B904",
+    "DTZ005",
+    "DTZ011",
+    "B010",
+]
+"scripts/**/*.py" = [
+    "T201",
+    "ANN",
+    "D",
+    "PLR",
+    "E402",
+    "B007",
+    "DTZ005",
+    "DTZ011",
+    "PLW0602",
+]
+"evals/**/*.py" = [
+    # CLI eval runners: stdout is the report.
+    "T201",
+    "ANN",
+    "D",
+    "PLR",
+]
+"**/test_*.py" = ["ANN", "D", "PLR", "T201", "B017", "F841", "E402", "B007", "B905", "B904", "DTZ005", "DTZ011", "B010"]
+
+[tool.ruff.format]
+# Enable Ruff's formatter (optional)
+docstring-code-format = true
+
+[tool.bandit]
+exclude_dirs = [
+    "venv",
+    "env", 
+    ".venv",
+    ".env",
+    "node_modules",
+    ".git",
+    "build",
+    "dist",
+    "__pycache__",
+    "tests",
+]
+skips = ["B608"]  # B608: SQL injection false positives on prompt templates
+
+[dependency-groups]
+dev = [
+    "pytest-timeout>=2.4.0",
+    "ruff==0.12.0",
+    "bandit>=1.9.4",
+    "hypothesis>=6.0",
+]
+security-review = [
+    "bandit>=1.9.4",
+    "checkov>=3.0.34",
+    "detect-secrets>=1.5.0",
+    "njsscan>=0.4.2",
+    "pip-audit>=2.10.1",
+    "schemathesis>=4.22.3",
+    "semgrep>=1.168.0",
+]

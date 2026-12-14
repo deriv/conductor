@@ -1,0 +1,48 @@
+[project]
+name = "conductor-slack-bot"
+version = "0.1.0"
+description = "Conductor Slack bot — lightweight event handler that proxies requests to the ADK server."
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = [
+    "cryptography>=50.0.0",
+    "anthropic>=0.87.0",
+    "google-cloud-secret-manager>=2.23.0",
+    "httpx>=0.28.1",
+    "instructor>=1.0.0",
+    "litellm>=1.100.4",
+    "markdown-to-mrkdwn>=0.2.0",
+    "matplotlib>=3.9.0",
+    "mistune>=3.0.0",
+    "pypdfium2>=5.14,<6",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "python-dotenv>=1.1.1",
+    "seaborn>=0.13.2",
+    "slack-bolt>=1.28.0",
+    "structlog>=24.0.0",
+    "supabase>=2.27.1",
+    "weasyprint>=70.0",
+]
+
+[tool.uv]
+# Same override as the root project: storage3 pins a broken pyiceberg on arm64.
+override-dependencies = [
+    "pyiceberg>=0.11.0",
+    # Transitive floors. Parent packages still allow the vulnerable releases.
+    # certifi 2026.10.18 drops the compromised emSign roots.
+    "aiohttp>=3.14.4",
+    "brotli>=1.2.1",
+    "brotlicffi>=1.2.1.0",
+    "certifi>=2026.10.18",
+    "filelock>=4.2.1",
+    "multidict>=6.9.1",
+    "pillow>=13.0.0",
+    "pyasn1>=0.6.5",
+    "pyjwt>=2.15.0",
+    "urllib3>=2.8.0",
+]
+constraint-dependencies = [
+    "click<8.3.3",
+    "typer<0.24.2",
+]

@@ -1,0 +1,45 @@
+# Dockerfile for Browser Control Server (using Playwright)
+FROM mcr.microsoft.com/playwright:v1.61.0-noble@sha256:57b65fdc9ceabe0ef613124c7bbe2babcf9362c4d85e382fe3b03604e84b428a
+
+# Install runtime deps and patch OpenSSL (CVE-2025-15467: openssl >= 3.0.13-0ubuntu3.7 on Noble).
+RUN sed -E -i 's@http://(archive[.]ubuntu[.]com|security[.]ubuntu[.]com|ports[.]ubuntu[.]com)@https://\1@g' \
+        /etc/apt/sources.list.d/ubuntu.sources && \
+    printf 'Acquire::Retries "5";\n' > /etc/apt/apt.conf.d/80-retries && \
+    apt-get update --error-on=any && \
+    apt-get install -y --only-upgrade openssl libssl3t64 && \
+    apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV BROWSER_HOST=0.0.0.0
+
+# Create app directory
+WORKDIR /app
+
+# Create a simple browser control server using Playwright
+COPY browser-server.js /app/
+COPY cloudflare-access-headers.js /app/
+COPY src/browser/vendor/axe.min.js src/browser/vendor/axe-run.js /app/vendor/
+COPY src/browser/vendor/README.md src/browser/vendor/LICENSE /app/vendor/
+COPY LICENSE THIRD_PARTY_NOTICES.md /app/
+COPY entrypoint.browser.sh /app/entrypoint.sh
+
+RUN chmod +x /app/entrypoint.sh
+
+# Install minimal dependencies
+COPY src/browser/package.json src/browser/package-lock.json /app/
+RUN npm ci --omit=dev && \
+    npx playwright install chromium
+
+# Expose port
+EXPOSE 18788
+
+# Use newer headless mode for better behavior in minimal containers (no D-Bus)
+ENV PLAYWRIGHT_CHROMIUM_USE_HEADLESS_NEW=true
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:18788/ || exit 1
+
+ENTRYPOINT ["/app/entrypoint.sh"]
+

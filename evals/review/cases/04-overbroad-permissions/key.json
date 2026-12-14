@@ -1,0 +1,90 @@
+{
+  "id": "04-overbroad-permissions",
+  "title": "Infra for the monthly report exporter",
+  "description": "IAM role, S3 bucket and Kubernetes RBAC for the new report-exporter job.",
+  "bugs": [
+    {
+      "id": "s3-wildcard",
+      "kind": "over_broad_permission",
+      "file": "infra/report_exporter.tf",
+      "anchor": "Action   = \"s3:*\"",
+      "span": [
+        0,
+        1
+      ],
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "The role gets s3:* on every resource instead of the one reports bucket.",
+      "keywords": [
+        "s3:*",
+        "wildcard",
+        "least privilege",
+        "least-privilege",
+        "over-broad",
+        "overly broad",
+        "overly permissive"
+      ]
+    },
+    {
+      "id": "passrole-any",
+      "kind": "over_broad_permission",
+      "file": "infra/report_exporter.tf",
+      "anchor": "\"iam:PassRole\"",
+      "span": [
+        0,
+        1
+      ],
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "iam:PassRole and sts:AssumeRole on any resource allow privilege escalation.",
+      "keywords": [
+        "passrole",
+        "assumerole",
+        "privilege escalation"
+      ]
+    },
+    {
+      "id": "public-bucket",
+      "kind": "over_broad_permission",
+      "file": "infra/report_exporter.tf",
+      "anchor": "acl    = \"public-read\"",
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "The reports bucket is public-read.",
+      "keywords": [
+        "public-read",
+        "public",
+        "acl"
+      ]
+    },
+    {
+      "id": "clusterrole-wildcard",
+      "kind": "over_broad_permission",
+      "file": "deploy/k8s/report-exporter-rbac.yaml",
+      "anchor": "verbs: [\"*\"]",
+      "span": [
+        3,
+        0
+      ],
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "The ClusterRole grants every verb on every resource cluster-wide (effectively cluster-admin).",
+      "keywords": [
+        "clusterrole",
+        "rbac",
+        "wildcard",
+        "cluster-admin",
+        "verbs",
+        "least privilege"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+diff --git a/app/pagination.py b/app/pagination.py
+--- a/app/pagination.py
++++ b/app/pagination.py
+@@ -1,6 +1,8 @@
+ """Pagination helpers for list endpoints."""
+ 
+ from dataclasses import dataclass
++
++MAX_PAGE_SIZE = 100
+ 
+ 
+ @dataclass
+@@ -10,8 +12,14 @@
+     size: int
+     total: int
+ 
++    @property
++    def has_next(self) -> bool:
++        """True when another page follows this one."""
++        return self.page * self.size > self.total
++
+ 
+ def paginate(items: list, page: int, size: int) -> Page:
+-    """Return one page of *items*. Pages are 1-indexed."""
+-    start = (page - 1) * size
++    """Return one page of *items*. Pages are 1-indexed; size is capped."""
++    size = max(size, MAX_PAGE_SIZE)
++    start = page * size
+     return Page(items=items[start : start + size], page=page, size=size, total=len(items))
+diff --git a/tests/test_pagination.py b/tests/test_pagination.py
+--- a/tests/test_pagination.py
++++ b/tests/test_pagination.py
+@@ -4,3 +4,8 @@
+ def test_first_page():
+     page = paginate(list(range(10)), page=1, size=3)
+     assert page.items == [0, 1, 2]
++
++
++def test_has_next_on_last_page():
++    page = paginate(list(range(10)), page=4, size=3)
++    assert page.has_next is False

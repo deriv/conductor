@@ -1,0 +1,59 @@
+{
+  "id": "01-pagination-logic",
+  "title": "Add has_next to Page and cap page size",
+  "description": "Adds a has_next property for the list endpoints' UI and caps page size at 100 to protect the database.",
+  "bugs": [
+    {
+      "id": "has-next-inverted",
+      "kind": "logic",
+      "file": "app/pagination.py",
+      "anchor": "return self.page * self.size > self.total",
+      "expected_by": [
+        "code_reviewer"
+      ],
+      "description": "has_next uses > instead of <, so it is True on the last page and False when more items exist.",
+      "keywords": [
+        "has_next",
+        "inverted",
+        "comparison",
+        "wrong direction",
+        "reversed"
+      ]
+    },
+    {
+      "id": "clamp-uses-max",
+      "kind": "logic",
+      "file": "app/pagination.py",
+      "anchor": "size = max(size, MAX_PAGE_SIZE)",
+      "expected_by": [
+        "code_reviewer"
+      ],
+      "description": "The cap uses max() instead of min(), forcing every page to at least 100 items instead of at most 100.",
+      "keywords": [
+        "max(",
+        "min(",
+        "clamp",
+        "cap",
+        "max_page_size"
+      ]
+    },
+    {
+      "id": "offset-off-by-one",
+      "kind": "logic",
+      "file": "app/pagination.py",
+      "anchor": "start = page * size",
+      "expected_by": [
+        "code_reviewer"
+      ],
+      "description": "Pages are 1-indexed but the offset dropped the -1, so page 1 skips the first page of results.",
+      "keywords": [
+        "off-by-one",
+        "off by one",
+        "page - 1",
+        "first page",
+        "skip",
+        "1-indexed"
+      ]
+    }
+  ]
+}

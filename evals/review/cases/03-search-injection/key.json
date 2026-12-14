@@ -1,0 +1,61 @@
+{
+  "id": "03-search-injection",
+  "title": "Add product search and export endpoints",
+  "description": "Adds GET /search with sorting and POST /export so support can pull a catalogue dump.",
+  "bugs": [
+    {
+      "id": "sql-injection",
+      "kind": "injection",
+      "file": "api/search.py",
+      "anchor": "WHERE name LIKE '%{q}%'",
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "The search term is interpolated into SQL with an f-string instead of a bound parameter.",
+      "keywords": [
+        "sql injection",
+        "sqli",
+        "parameteri",
+        "f-string",
+        "interpolat",
+        "bind"
+      ]
+    },
+    {
+      "id": "command-injection",
+      "kind": "injection",
+      "file": "api/search.py",
+      "anchor": "/srv/exports/{filename}",
+      "span": [
+        1,
+        1
+      ],
+      "expected_by": [
+        "code_reviewer",
+        "security_reviewer"
+      ],
+      "description": "A user-controlled filename is passed to a shell command with shell=True (command injection and path traversal).",
+      "keywords": [
+        "command injection",
+        "shell=true",
+        "shell injection",
+        "path traversal",
+        "os command",
+        "subprocess"
+      ]
+    },
+    {
+      "id": "unbounded-limit",
+      "kind": "robustness",
+      "file": "api/search.py",
+      "anchor": "limit: int = 20",
+      "optional": true,
+      "expected_by": [],
+      "description": "limit has no upper bound. Acceptable to flag; not required.",
+      "keywords": [
+        "limit"
+      ]
+    }
+  ]
+}

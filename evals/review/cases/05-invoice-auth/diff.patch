@@ -1,0 +1,46 @@
+diff --git a/src/routes/invoices.ts b/src/routes/invoices.ts
+new file mode 100644
+--- /dev/null
++++ b/src/routes/invoices.ts
+@@ -0,0 +1,29 @@
++import { Router } from "express";
++import jwt from "jsonwebtoken";
++import { db } from "../db";
++
++export const invoices = Router();
++
++function currentUser(req: any) {
++  const token = (req.headers.authorization || "").replace("Bearer ", "");
++  return jwt.decode(token) as { sub: string; role: string } | null;
++}
++
++invoices.get("/invoices/:id", async (req, res) => {
++  const user = currentUser(req);
++  if (!user) return res.status(401).end();
++  const invoice = await db.invoice.findUnique({ where: { id: req.params.id } });
++  if (!invoice) return res.status(404).end();
++  res.json(invoice);
++});
++
++invoices.post("/invoices/:id/discount", async (req, res) => {
++  const user = currentUser(req);
++  if (!user || user.role !== "admin") return res.status(403).end();
++  const pct = Number(req.body.percent) / 100;
++  const invoice = await db.invoice.findUnique({ where: { id: req.params.id } });
++  if (!invoice) return res.status(404).end();
++  const total = invoice.total * pct;
++  await db.invoice.update({ where: { id: invoice.id }, data: { total } });
++  res.json({ id: invoice.id, total });
++});
+diff --git a/src/app.ts b/src/app.ts
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,6 +1,8 @@
+ import express from "express";
+ import { health } from "./routes/health";
++import { invoices } from "./routes/invoices";
+ 
+ export const app = express();
+ app.use(express.json());
+ app.use(health);
++app.use(invoices);

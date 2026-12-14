@@ -1,0 +1,14 @@
+{
+  "$comment": "Pin ONE org-skills ref and list skills to sync into src/agents/skills/. Bump the ref deliberately (reviewed like code). Manual: python scripts/sync_org_skills.py. Runtime: BackgroundSyncListener (ORG_SKILLS_SYNC_*) syncs on a daemon thread and hot-reloads registered SkillToolsets. Disabled by default: replace `source` with your skills repo and set ORG_SKILLS_SYNC_ENABLED=true.",
+  "source": "git@github.com:your-org/org-skills.git",
+  "ref": "main",
+  "skills": [
+    "prd-development",
+    "product-mockup",
+    "spec-authoring",
+    "feature-verification",
+    "security-clearance",
+    "daily-bughunt",
+    "usability-review"
+  ]
+}

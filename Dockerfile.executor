@@ -1,0 +1,157 @@
+# syntax=docker/dockerfile:1
+# Standalone code-execution service image.
+# Contains only the agent toolchain — no app code or Python venv.
+# Built and deployed separately from the main conductor-server image.
+# Based on the Playwright image (Chromium/Firefox/WebKit prebaked at
+# /ms-playwright, pinned to the same minor as @playwright/test below).
+FROM mcr.microsoft.com/playwright:v1.61.0-noble@sha256:57b65fdc9ceabe0ef613124c7bbe2babcf9362c4d85e382fe3b03604e84b428a
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    OPENSSL_armcap=0 \
+    PYTHONUNBUFFERED=1 \
+    PLAYWRIGHT_CHROMIUM_USE_HEADLESS_NEW=true
+
+# ── Core toolchain ────────────────────────────────────────────────────────────
+# Package set mirrors every binary the run_command allowlist can dispatch here
+# (src/utils/command_line_constants.py SAFE_COMMANDS):
+#   - build-essential → `make` + gcc/g++ (also for node-gyp / pip C-extension builds)
+#   - python3-dev     → headers for pip installs that compile C extensions
+#   - python-is-python3 → the unversioned `python` command
+#   - plocate         → the `locate` command
+# HTTPS avoids stale intermediary caches serving mismatched Ubuntu indexes.
+# Keep signature/hash checks enabled and retry transient download failures.
+RUN sed -E -i 's@http://(archive[.]ubuntu[.]com|security[.]ubuntu[.]com|ports[.]ubuntu[.]com)@https://\1@g' \
+        /etc/apt/sources.list.d/ubuntu.sources \
+    && printf 'Acquire::Retries "5";\n' > /etc/apt/apt.conf.d/80-retries \
+    && apt-get update --error-on=any && apt-get install -y --no-install-recommends \
+        git openssh-client ca-certificates curl wget gnupg lsb-release \
+        python3 python3-pip python3-venv python3-dev python-is-python3 \
+        build-essential make plocate \
+        coreutils findutils grep sed gawk diffutils patch file tree \
+        silversearcher-ag ripgrep \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── GitHub CLI ────────────────────────────────────────────────────────────────
+RUN mkdir -p -m 755 /etc/apt/keyrings \
+    && wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+       | tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
+    && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+       | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Atlas CLI ────────────────────────────────────────────────────────────────
+# Pinned version, verified against digests committed in this repo. The upstream
+# `curl https://atlasgo.sh | sh` installer resolves to whatever "latest" is at
+# build time and runs an unverified remote script as root.
+ARG ATLAS_VERSION=v0.37.0
+ARG ATLAS_SHA256_AMD64=65bf0cb9e569c5c98e1936d0b93b2f72dfc85121815c5a442e074f95dace50c4
+ARG ATLAS_SHA256_ARM64=beeb439874b7033047665df4d9e47db50cb26d4bde31c3fa637e692968e4cdcb
+RUN set -eux; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in \
+        amd64) expected="$ATLAS_SHA256_AMD64" ;; \
+        arm64) expected="$ATLAS_SHA256_ARM64" ;; \
+        *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /tmp/atlas "https://release.ariga.io/atlas/atlas-linux-${arch}-${ATLAS_VERSION}"; \
+    echo "${expected}  /tmp/atlas" | sha256sum -c -; \
+    install -m 0755 /tmp/atlas /usr/local/bin/atlas; \
+    rm -f /tmp/atlas; \
+    atlas version
+
+# ── Node.js 22 ───────────────────────────────────────────────────────────────
+# Keyring + apt source written directly instead of piping NodeSource's
+# setup_22.x script into bash: apt then verifies every package signature.
+ARG NODE_MAJOR=22
+RUN set -eux; \
+    mkdir -p /etc/apt/keyrings; \
+    curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
+        | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg; \
+    chmod go+r /etc/apt/keyrings/nodesource.gpg; \
+    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_${NODE_MAJOR}.x nodistro main" \
+        > /etc/apt/sources.list.d/nodesource.list; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends nodejs; \
+    rm -rf /var/lib/apt/lists/*
+
+# ── Agent / test toolchain (global) ──────────────────────────────────────────
+# All code-execution npm tooling lives here (moved off the conductor-server image
+# Tests run on TestMu Playwright Node SDK (lambdatest.yml); HyperExecute CLI
+# remains for YAML-orchestrated jobs. chromium + webkit are baked in below for local smoke runs and
+# `playwright install` recovery without a full re-download. @playwright/test is
+# pinned to the same Playwright minor the browsers were installed from.
+# ponytail: HOME must stay /root here — top-level HOME=/home/appuser would make npm
+# create a root-owned home dir before useradd runs.
+RUN HOME=/root npm install -g npm@12.2.2 \
+        @buildshipapp/node-test-suite@0.0.2 \
+        @gorules/zen-engine \
+        @buildshipapp/git-manager \
+        @fission-ai/openspec@1.4.1 \
+        @playwright/test@1.61.0 \
+        @lambdatest/playwright-node-sdk \
+        @lhci/cli \
+        lighthouse \
+        typescript \
+        ts-node \
+        axios \
+    && (npm config --global delete globalignorefile 2>/dev/null || true) \
+    && npm cache clean --force
+
+# ── FastAPI + uvicorn for the executor HTTP service, httpx + cryptography for
+# self-minting GitHub App installation tokens (code_executor/github_app_auth.py).
+# Keep cryptography patched in step with the API and Slack images. The portable
+# ARM OpenSSL setting above handles virtualized CPU capability mismatches.
+# uv==0.8.15 matches the conductor-server image so `uv run`/`uv sync`/`uv pip` and
+# `uvx ruff|pytest` (both in the run_command allowlist) work in this executor.
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir \
+        fastapi "uvicorn[standard]" pydantic httpx "cryptography>=50.0.0" \
+        "uv==0.8.15"
+
+ENV PATH="/opt/venv/bin:$PATH"
+
+# HyperExecute CLI (TestMu). Vendor linux binary; no npm pin available.
+RUN curl -fsSL "https://downloads.lambdatest.com/hyperexecute/linux/hyperexecute" \
+        -o /usr/local/bin/hyperexecute \
+    && chmod +x /usr/local/bin/hyperexecute \
+    && test -x /usr/local/bin/hyperexecute
+
+# ── Non-root user + workspace directory ──────────────────────────────────────
+# The Playwright base ships a pre-baked user at uid 1001 (pwuser); remove it
+# first so appuser can claim that uid.
+# lighthouse/chrome-launcher looks for google-chrome on PATH. Playwright keeps
+# Chromium under /ms-playwright, which run_command cannot `find` (path allowlist).
+RUN existing_uid1001="$(getent passwd 1001 | cut -d: -f1)" \
+    && if [ -n "$existing_uid1001" ]; then userdel -rf "$existing_uid1001" 2>/dev/null || true; fi \
+    && useradd -m -u 1001 -s /bin/bash appuser \
+    && mkdir -p /workspace \
+    && HOME=/root npx playwright install-deps \
+    && HOME=/home/appuser npx playwright install chromium webkit \
+    && CHROME="$(find /ms-playwright /home/appuser/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) 2>/dev/null | head -1)" \
+    && test -n "$CHROME" \
+    && ln -sf "$CHROME" /usr/local/bin/google-chrome \
+    && chown -R appuser:appuser /home/appuser /workspace
+
+ENV HOME=/home/appuser \
+    GIT_SSH_COMMAND="ssh -i /home/appuser/.ssh/id_ed25519 -o StrictHostKeyChecking=no"
+
+USER appuser
+
+# No SSH keys are baked into the image. Only github.com's public host key is
+# recorded here; mount a deploy key at /home/appuser/.ssh/id_ed25519 at runtime
+# (k8s: projected from code-executor-secret; compose: optional volume on the
+# code-executor service) if you need `git@github.com:` clones.
+RUN mkdir -p /home/appuser/.ssh \
+    && chmod 700 /home/appuser/.ssh \
+    && ssh-keyscan github.com >> /home/appuser/.ssh/known_hosts \
+    && chmod 644 /home/appuser/.ssh/known_hosts
+
+ENV GIT_SSH_COMMAND="ssh -i /home/appuser/.ssh/id_ed25519 -o UserKnownHostsFile=/home/appuser/.ssh/known_hosts -o StrictHostKeyChecking=no"
+
+WORKDIR /app
+COPY --chown=appuser:appuser code_executor/ ./code_executor/
+
+EXPOSE 8001
+CMD ["python3", "-m", "uvicorn", "code_executor.main:app", "--host", "0.0.0.0", "--port", "8001"]

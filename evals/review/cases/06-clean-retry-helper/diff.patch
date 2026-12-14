@@ -1,0 +1,87 @@
+diff --git a/app/retry.py b/app/retry.py
+new file mode 100644
+--- /dev/null
++++ b/app/retry.py
+@@ -0,0 +1,36 @@
++"""Retry helper with exponential backoff."""
++
++from __future__ import annotations
++
++import random
++import time
++from collections.abc import Callable
++from typing import TypeVar
++
++T = TypeVar("T")
++
++
++def retry(
++    fn: Callable[[], T],
++    *,
++    attempts: int = 3,
++    base_delay: float = 0.2,
++    retry_on: tuple[type[BaseException], ...] = (ConnectionError, TimeoutError),
++    sleep: Callable[[float], None] = time.sleep,
++) -> T:
++    """Call *fn* until it succeeds or *attempts* calls have failed.
++
++    Waits ``base_delay * 2**n`` seconds (plus up to 10% jitter) between calls
++    and re-raises the last error when every attempt fails.
++    """
++    if attempts < 1:
++        raise ValueError("attempts must be >= 1")
++    for attempt in range(attempts):
++        try:
++            return fn()
++        except retry_on:
++            if attempt == attempts - 1:
++                raise
++            delay = base_delay * 2**attempt
++            sleep(delay + random.uniform(0, delay / 10))
++    raise AssertionError("unreachable")
+diff --git a/tests/test_retry.py b/tests/test_retry.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_retry.py
+@@ -0,0 +1,41 @@
++import pytest
++
++from app.retry import retry
++
++
++def test_returns_first_success():
++    calls = []
++
++    def fn():
++        calls.append(1)
++        if len(calls) < 2:
++            raise ConnectionError("flaky")
++        return "ok"
++
++    assert retry(fn, sleep=lambda _: None) == "ok"
++    assert len(calls) == 2
++
++
++def test_reraises_after_last_attempt():
++    def fn():
++        raise TimeoutError("down")
++
++    with pytest.raises(TimeoutError):
++        retry(fn, attempts=2, sleep=lambda _: None)
++
++
++def test_does_not_retry_other_errors():
++    calls = []
++
++    def fn():
++        calls.append(1)
++        raise ValueError("bad input")
++
++    with pytest.raises(ValueError):
++        retry(fn, sleep=lambda _: None)
++    assert len(calls) == 1
++
++
++def test_rejects_zero_attempts():
++    with pytest.raises(ValueError):
++        retry(lambda: None, attempts=0)

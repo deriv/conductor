@@ -1,0 +1,258 @@
+services:
+  adk-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Default image platform is linux/amd64. Override with PLATFORM=linux/arm64 if needed.
+    platform: ${PLATFORM:-linux/amd64}
+    container_name: adk-server
+    ports:
+      - "127.0.0.1:${ADK_SERVER_PORT:-8000}:${ADK_SERVER_PORT:-8000}"
+    volumes:
+      # Cache the uv cache to speed up rebuilds
+      - uv-cache:/home/appuser/.cache/uv
+      # npm cache volume (needed for MCP server)
+      - npm-cache:/home/appuser/.npm
+      # Writable /tmp (the root filesystem is read-only)
+      - shared-workspace:/tmp
+      # Persist browser screenshots/media across restarts (writable by appuser)
+      - browser-media:/tmp/browser-media
+    environment:
+      - PYTHONUNBUFFERED=1
+      # The image defaults XDG_CACHE_HOME to /tmp/.cache, but /tmp here is the
+      # shared-workspace volume, which other containers (e.g. adk-web, or
+      # Rosetta on Apple Silicon) may have populated as root first, leaving uv
+      # unable to create its subdirectory. /tmp is 1777, so a dedicated path
+      # stays appuser-owned.
+      - XDG_CACHE_HOME=/tmp/.cache-appuser
+      # code-executor client (secret loaded from code_executor/.env via env_file)
+      - CODE_EXECUTOR_URL=http://code-executor:8001
+      - CODE_EXECUTOR_WORKSPACE_PATH=/workspace
+      - BROWSER_MEDIA_PATH=/tmp/browser-media
+      # Route browser tool requests to the openclaw-browser service
+      - BROWSER_SERVER_URL=http://openclaw-browser:18788
+      # Shared secret for internal service-to-service session creation calls
+      # (Slack bot → ADK server). Must match the value set for slack-bot.
+      - ADK_INTERNAL_SERVICE_TOKEN=${ADK_INTERNAL_SERVICE_TOKEN:?ADK_INTERNAL_SERVICE_TOKEN must be set}
+    env_file:
+      - .env
+      - code_executor/.env
+    command: ["uv", "run", "--frozen", "python", "adk_server.py"]
+    # `docker compose up --watch` rebuilds + recreates this container when source
+    # changes. `rebuild` (not `sync`) is required because the container runs with
+    # a read-only root filesystem, so files can't be synced into /app in place.
+    develop:
+      watch:
+        - action: rebuild
+          path: .
+          ignore:
+            - .git/
+            - docs/
+            - tests/
+            - "**/__pycache__/"
+            - "**/*.md"
+            - "*.db"
+    # Cap restart attempts to avoid endless crash-loop spam on unhealthy hosts.
+    restart: on-failure:5
+    networks:
+      - automation-network
+    # Security: Run with read-only root filesystem. /tmp is provided by the
+    # shared-workspace volume above (writable).
+    read_only: true
+    # Security: Drop all capabilities
+    cap_drop:
+      - ALL
+    # Keep Docker's 127.0.0.11 resolver so `code-executor` and other compose
+    # service names resolve.
+    depends_on:
+      - code-executor
+      - openclaw-browser
+
+  slack-bot:
+    build:
+      context: .
+      dockerfile: slack_app/Dockerfile
+    # Default image platform is linux/amd64. Override with PLATFORM=linux/arm64 if needed.
+    platform: ${PLATFORM:-linux/amd64}
+    container_name: slack-bot
+    depends_on:
+      - adk-server
+    volumes:
+      # Cache the uv cache to speed up rebuilds
+      - uv-cache:/home/appuser/.cache/uv
+      # npm cache volume (needed for MCP server)
+      - npm-cache:/home/appuser/.npm
+    environment:
+      # Point to the ADK Server container via Docker network
+      - ADK_BASE_URL=http://adk-server:${ADK_SERVER_PORT:-8000}
+      - PYTHONUNBUFFERED=1
+      # Shared secret for internal service-to-service session creation calls
+      # (Slack bot → ADK server). Must match the value set for adk-server.
+      - ADK_INTERNAL_SERVICE_TOKEN=${ADK_INTERNAL_SERVICE_TOKEN:?ADK_INTERNAL_SERVICE_TOKEN must be set}
+    env_file:
+      - slack_app/.env.slackapp
+    command: ["uv", "run", "--frozen", "python", "-m", "slack_app.app"]
+    # `docker compose up --watch` rebuilds + recreates this container when source
+    # changes. `rebuild` (not `sync`) is required because the container runs with
+    # a read-only root filesystem. Only slack_app/ and src/ are baked into the
+    # image (see slack_app/Dockerfile), so those are the only paths worth watching.
+    develop:
+      watch:
+        - action: rebuild
+          path: ./slack_app
+          ignore:
+            - "**/__pycache__/"
+            - "**/*.md"
+        - action: rebuild
+          path: ./src
+          ignore:
+            - "**/__pycache__/"
+    restart: unless-stopped
+    networks:
+      - automation-network
+    # Security: Run with read-only root filesystem
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Security: Drop all capabilities
+    cap_drop:
+      - ALL
+
+  # Local UI for talking to the agents. Unauthenticated — do not expose it.
+  adk-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: adk-web
+    volumes:
+      - uv-cache:/home/appuser/.cache/uv
+      - npm-cache:/home/appuser/.npm
+      - shared-workspace:/tmp
+      - browser-media:/tmp/browser-media
+    environment:
+      - PYTHONUNBUFFERED=1
+      # See adk-server: /tmp is a shared volume that may contain a root-owned
+      # /tmp/.cache, so keep this container's caches on an appuser-owned path.
+      - XDG_CACHE_HOME=/tmp/.cache-appuser
+      - CODE_EXECUTOR_URL=http://code-executor:8001
+      - CODE_EXECUTOR_WORKSPACE_PATH=/workspace
+      - BROWSER_MEDIA_PATH=/tmp/browser-media
+      - BROWSER_SERVER_URL=http://openclaw-browser:18788
+      # Local dev UI only: `adk web` has no Slack/Okta or Cloudflare auth step,
+      # so every session is treated as a write-level developer. This service has
+      # NO application-level authentication — never expose its port beyond
+      # 127.0.0.1 (no NodePort, LoadBalancer or public ingress).
+      - ADK_WEB_DEV_AUTH=true
+    env_file:
+      - .env
+      - code_executor/.env
+    # patched-sqlite:// refreshes stale in-memory last_update_time on concurrent
+    # tool/state appends (plain sqlite raises and kills the event stream).
+    command:
+      [
+        "uv",
+        "run",
+        "--frozen",
+        "adk",
+        "web",
+        "--host=${HOST:-0.0.0.0}",
+        "--port=${ADK_WEB_PORT_INTERNAL:-8080}",
+        "--session_service_uri=patched-sqlite://",
+        "--memory_service_uri=${ADK_MEMORY_SERVICE_URI:-memory://}",
+      ]
+    # `docker compose up --watch` syncs changed source into the running container
+    # and restarts the process (no image rebuild) for fast iteration. This service
+    # has a writable root filesystem, so `sync+restart` works. Dependency manifest
+    # changes still trigger a full rebuild since the venv lives inside the image.
+    develop:
+      watch:
+        - action: sync+restart
+          path: .
+          target: /app
+          ignore:
+            - .git/
+            - .venv/
+            - docs/
+            - tests/
+            - "**/__pycache__/"
+            - "**/*.md"
+            - "*.db"
+        - action: rebuild
+          path: ./pyproject.toml
+        - action: rebuild
+          path: ./uv.lock
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ADK_WEB_PORT_EXTERNAL:-8080}:${ADK_WEB_PORT_INTERNAL:-8080}"
+    networks:
+      - automation-network
+    depends_on:
+      - code-executor
+      - openclaw-browser
+
+  code-executor:
+    build:
+      context: .
+      dockerfile: Dockerfile.executor
+    container_name: code-executor
+    environment:
+      # Forward from repo-root .env so TestMu HyperExecute / Playwright runs work
+      # in /workspace/exec without duplicating secrets in code_executor/.env.
+      - TESTMU_USERNAME=${TESTMU_USERNAME:-}
+      - TESTMU_ACCESS_KEY=${TESTMU_ACCESS_KEY:-}
+    env_file:
+      - code_executor/.env
+    volumes:
+      # Per-session workspaces (<path>/exec/<session_id>/)
+      - code-executor-workspace:/workspace
+      # Optional: SSH deploy key for `git clone git@github.com:...` (GitHub App
+      # HTTPS tokens cover most git/gh operations). Keys are mounted at runtime
+      # and never baked into the image:
+      # (file mode 600, readable by the container user uid 1001)
+      # - ~/.ssh/conductor_deploy_key:/home/appuser/.ssh/id_ed25519:ro
+    restart: unless-stopped
+    networks:
+      - automation-network
+    # Security: Drop all capabilities — executor only needs network egress
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Playwright browser used by the Web Quality Automation Engineer
+  openclaw-browser:
+    build:
+      context: .
+      dockerfile: Dockerfile.browser
+    container_name: openclaw-browser
+    ports:
+      - "127.0.0.1:18788:18788"
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2
+    environment:
+      - CHROME_BIN=/usr/bin/chromium
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:18788/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - automation-network
+
+networks:
+  automation-network:
+    driver: bridge
+
+volumes:
+  uv-cache:
+  npm-cache:
+  shared-workspace:
+  code-executor-workspace:
+  browser-media:

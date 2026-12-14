@@ -1,0 +1,107 @@
+{"id": "br-w-01", "text": "Bump the max withdrawal threshold in the payout-limits decision table from 5,000 to 7,500 for verified customers.", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules"}
+{"id": "br-w-02", "text": "We need a new rule: promo eligibility should be blocked for accounts younger than 14 days.", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules"}
+{"id": "br-w-03", "text": "Please disable the high-risk-country rule in the onboarding GoRules model until Friday's review.", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules"}
+{"id": "br-w-04", "text": "Change the KYC approval logic so tier-2 customers no longer need manual review for amounts under $1k.", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules"}
+{"id": "br-w-05", "text": "Reject refund requests older than 90 days. Can you add that to the refunds decision table?", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules"}
+{"id": "br-w-06", "text": "Change the late-fee rule so the grace period is 5 days instead of 3.", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules", "tags": ["read_vs_write"], "pair": "br-r-01"}
+{"id": "br-w-07", "text": "There's a duplicate tolerance row in the fx-spread decision table that shadows the newer one. Remove the old row.", "expected_agent": "business_rules_agent", "expected_auth_name": "business_rules"}
+{"id": "br-r-01", "text": "Explain the late-fee rule. How is the grace period calculated today?", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only", "tags": ["read_vs_write"], "pair": "br-w-06"}
+{"id": "br-r-02", "text": "Walk me through what happens when a customer from a restricted region tries to open a second account. Which rule fires?", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only"}
+{"id": "br-r-03", "text": "Why did order 88231 get flagged by the fraud-score rule? I only want to understand the decision path, no changes.", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only"}
+{"id": "br-r-04", "text": "What's the current threshold in the payout-limits table for unverified users?", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only", "tags": ["read_vs_write"], "pair": "br-w-01"}
+{"id": "br-r-05", "text": "If we raised the bonus cap to 200, which other rules would be affected? Just an impact analysis for now.", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only", "tags": ["ambiguous", "read_vs_write"], "note": "Mentions a change but asks only for impact analysis."}
+{"id": "br-r-06", "text": "Can you document how the loyalty-programme eligibility rules fit together?", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only"}
+{"id": "br-r-07", "text": "Does the refunds decision table treat partial refunds differently from full ones?", "expected_agent": "business_rules_readonly_agent", "expected_auth_name": "business_read_only"}
+{"id": "ab-r-01", "text": "How does the BuildShip workflow that handles payment-provider webhooks decide which branch to take?", "expected_agent": "api_builder_readonly_agent", "expected_auth_name": "api_builder_readonly"}
+{"id": "ab-r-02", "text": "Which nodes in the user-signup BuildShip flow call external APIs?", "expected_agent": "api_builder_readonly_agent", "expected_auth_name": "api_builder_readonly"}
+{"id": "ab-r-03", "text": "Explain the trigger configuration on our nightly-sync BuildShip workflow.", "expected_agent": "api_builder_readonly_agent", "expected_auth_name": "api_builder_readonly"}
+{"id": "ab-r-04", "text": "What does the transform node in the invoices BuildShip workflow do with null fields?", "expected_agent": "api_builder_readonly_agent", "expected_auth_name": "api_builder_readonly", "tags": ["read_vs_write"], "pair": "ab-w-02"}
+{"id": "ab-r-05", "text": "Give me an overview of the BuildShip integrations we have with the CRM.", "expected_agent": "api_builder_readonly_agent", "expected_auth_name": "api_builder_readonly"}
+{"id": "ab-r-06", "text": "Is there already a BuildShip workflow that sends SMS? Don't change anything, just tell me.", "expected_agent": "api_builder_readonly_agent", "expected_auth_name": "api_builder_readonly", "tags": ["read_vs_write"]}
+{"id": "ab-w-01", "text": "Create a BuildShip workflow that listens for new support tickets and forwards them to our escalation webhook.", "expected_agent": "api_builder_agent", "expected_auth_name": "api_builder"}
+{"id": "ab-w-02", "text": "Update the transform node in the invoices BuildShip workflow so null fields default to 0.", "expected_agent": "api_builder_agent", "expected_auth_name": "api_builder", "tags": ["read_vs_write"], "pair": "ab-r-04"}
+{"id": "ab-w-03", "text": "Add retry with backoff to the CRM sync BuildShip workflow. It keeps failing on 429s.", "expected_agent": "api_builder_agent", "expected_auth_name": "api_builder"}
+{"id": "ab-w-04", "text": "CI says the referral-bonus BuildShip workflow JSON is malformed. Validate it and fix it.", "expected_agent": "api_builder_agent", "expected_auth_name": "api_builder"}
+{"id": "ab-w-05", "text": "Build a BuildShip serverless function that converts currency using the rates API.", "expected_agent": "api_builder_agent", "expected_auth_name": "api_builder"}
+{"id": "ab-w-06", "text": "Change the schedule trigger on nightly-sync so it runs at 02:00 UTC.", "expected_agent": "api_builder_agent", "expected_auth_name": "api_builder", "tags": ["read_vs_write"], "pair": "ab-r-03"}
+{"id": "cr-01", "text": "Can you review acme/checkout-web#412 before I merge?", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer"}
+{"id": "cr-02", "text": "Take a look at the diff in acme/orders-service PR 87. Mainly worried about error handling and test coverage.", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer"}
+{"id": "cr-03", "text": "Is the refactor in acme/ledger#1290 reasonable architecture-wise?", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer"}
+{"id": "cr-04", "text": "How do we turn on the automatic AI code review for every PR in our repo?", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer"}
+{"id": "cr-05", "text": "Please do a code quality pass on the new pagination helper in acme/api-gateway PR #33.", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer", "tags": ["read_vs_write"], "pair": "mp-06"}
+{"id": "cr-06", "text": "Could you check acme/mobile-app#2201 for race conditions in the offline sync queue?", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer"}
+{"id": "cr-07", "text": "Review PR 55 in acme/payments-api please.", "expected_agent": "code_review_agent", "expected_auth_name": "code_reviewer", "tags": ["ambiguous"], "also_acceptable": ["security_review_agent"], "note": "Generic review on a payments repo; security review is a defensible alternative."}
+{"id": "sr-01", "text": "Do a security review of acme/auth-service#140. It touches the session token logic.", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer"}
+{"id": "sr-02", "text": "Scan acme/payments-api for leaked secrets and vulnerable dependencies.", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer"}
+{"id": "sr-03", "text": "Is the new file upload endpoint in acme/docs-portal PR 61 vulnerable to path traversal or SSRF?", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer"}
+{"id": "sr-04", "text": "Run checkov and tfsec on the terraform in acme/infra-live and tell me what's misconfigured.", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer"}
+{"id": "sr-05", "text": "We got a CVE alert for a transitive dependency in the dashboard repo. Are we actually exposed?", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer"}
+{"id": "sr-06", "text": "Check the Dockerfiles in acme/worker for container hardening issues.", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer"}
+{"id": "sr-07", "text": "Review acme/checkout-web#418 for XSS.", "expected_agent": "security_review_agent", "expected_auth_name": "security_reviewer", "tags": ["ambiguous"], "also_acceptable": ["code_review_agent"], "note": "Both reviewers list XSS; the security reviewer is the dedicated one."}
+{"id": "wq-01", "text": "Run a Lighthouse audit on https://www.example.com/pricing and report LCP and CLS.", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer"}
+{"id": "wq-02", "text": "Write Playwright end-to-end tests for the signup flow on https://staging.example.com.", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer"}
+{"id": "wq-04", "text": "What's the signup to first-deposit funnel conversion in PostHog for the last 30 days?", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer"}
+{"id": "wq-05", "text": "Run a WCAG accessibility scan on our public landing page.", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer"}
+{"id": "wq-06", "text": "Our Playwright login test is flaky. Can you heal it and open a PR?", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer"}
+{"id": "wq-07", "text": "Explore the web app, find bugs in the onboarding flow and auto-fix them in acme/web-app.", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer", "tags": ["ambiguous"], "note": "Bug discovery with auto-fix belongs to discovery, not issue_to_pr."}
+{"id": "wq-08", "text": "Run Percy visual regression on the marketing homepage.", "expected_agent": "discovery_agent", "expected_auth_name": "web_quality_automation_engineer"}
+{"id": "ra-01", "text": "Trigger the deploy-staging workflow in acme/orders-service on branch release/2.4.", "expected_agent": "release_automation_agent", "expected_auth_name": "release_automation"}
+{"id": "ra-02", "text": "Which GitHub Actions workflows can I dispatch in acme/infra-live?", "expected_agent": "release_automation_agent", "expected_auth_name": "release_automation"}
+{"id": "ra-03", "text": "Did the last CI run on main in acme/checkout-web pass? Show me the failed job logs.", "expected_agent": "release_automation_agent", "expected_auth_name": "release_automation"}
+{"id": "ra-04", "text": "Kick off the release workflow for payments-api with version 3.2.1.", "expected_agent": "release_automation_agent", "expected_auth_name": "release_automation"}
+{"id": "ra-05", "text": "Re-run the nightly-e2e GitHub Action in acme/qa-automation.", "expected_agent": "release_automation_agent", "expected_auth_name": "release_automation", "tags": ["ambiguous"], "also_acceptable": ["discovery_agent"], "note": "Running tests, but via a GitHub Actions workflow."}
+{"id": "ra-06", "text": "List the workflow_dispatch inputs for build-and-publish.yml in acme/sdk-js.", "expected_agent": "release_automation_agent", "expected_auth_name": "release_automation"}
+{"id": "sa-01", "text": "Error rate on orders-service spiked to 8% in the last 20 minutes. What's going on?", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-02", "text": "Investigate INC-1423 and give me the root cause.", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-03", "text": "How would the matching engine hold up under 10x traffic? What breaks first?", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-04", "text": "Give me the 7-day health trend for the notifications service.", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-05", "text": "How does the ledger service talk to the payments service? Explain the data flow.", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-06", "text": "List the BigQuery datasets and show me the schema of the events table.", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-07", "text": "p99 latency on the API gateway doubled after yesterday's deploy. Can you dig in?", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-08", "text": "Explain the architecture of our auth service and what it depends on.", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst"}
+{"id": "sa-09", "text": "Calls to /v2/orders from our worker started returning 403 after the scope change. What's happening?", "expected_agent": "system_analysis_agent", "expected_auth_name": "system_analyst", "tags": ["ambiguous"], "also_acceptable": ["api_agent"], "note": "Mentions scopes, but a live failure stays with system analysis."}
+{"id": "ip-01", "text": "Implement acme/web-app#982 and open a PR.", "expected_agent": "issue_to_pr_agent", "expected_auth_name": "issue_to_pr"}
+{"id": "ip-02", "text": "Turn this ClickUp task into a PR: https://app.clickup.com/t/86abc123", "expected_agent": "issue_to_pr_agent", "expected_auth_name": "issue_to_pr"}
+{"id": "ip-03", "text": "Fix issue #45 in acme/cli-tool. The --verbose flag is ignored.", "expected_agent": "issue_to_pr_agent", "expected_auth_name": "issue_to_pr"}
+{"id": "ip-04", "text": "How do I set up the conductor-fix label so issues get PRs automatically?", "expected_agent": "issue_to_pr_agent", "expected_auth_name": "issue_to_pr"}
+{"id": "ip-05", "text": "Can you pick up acme/orders-service issue 310 and code it up?", "expected_agent": "issue_to_pr_agent", "expected_auth_name": "issue_to_pr"}
+{"id": "ip-06", "text": "There's a bug filed as acme/docs-portal#77. Can someone fix it?", "expected_agent": "issue_to_pr_agent", "expected_auth_name": "issue_to_pr", "tags": ["ambiguous"]}
+{"id": "sp-01", "text": "Write an OpenSpec proposal for adding authenticator-app 2FA to account settings.", "expected_agent": "spec_agent", "expected_auth_name": "spec"}
+{"id": "sp-02", "text": "Draft a PRD and a mockup for a referral dashboard, then open the spec PR.", "expected_agent": "spec_agent", "expected_auth_name": "spec"}
+{"id": "sp-03", "text": "Update the OpenSpec change add-export-csv: the tasks need a step for rate limiting.", "expected_agent": "spec_agent", "expected_auth_name": "spec"}
+{"id": "sp-04", "text": "Convert the legacy notifications repo to OpenSpec v1 (code-to-spec).", "expected_agent": "spec_agent", "expected_auth_name": "spec"}
+{"id": "sp-05", "text": "How do I enable automatic spec-to-PR for our GitHub org?", "expected_agent": "spec_agent", "expected_auth_name": "spec"}
+{"id": "sp-06", "text": "Plan out a new saved-searches feature for the web app. Don't implement anything yet.", "expected_agent": "spec_agent", "expected_auth_name": "spec", "tags": ["ambiguous", "read_vs_write"], "pair": "sc-02"}
+{"id": "sc-01", "text": "Apply the approved OpenSpec change add-export-csv on its feature branch and run the tests.", "expected_agent": "spec_coder_agent", "expected_auth_name": "spec_coder"}
+{"id": "sc-02", "text": "Implement the tasks in openspec/changes/saved-searches and verify with Vitest.", "expected_agent": "spec_coder_agent", "expected_auth_name": "spec_coder", "tags": ["read_vs_write"], "pair": "sp-06"}
+{"id": "sc-03", "text": "Build the referral dashboard page in Next.js from the approved spec using our design system.", "expected_agent": "spec_coder_agent", "expected_auth_name": "spec_coder"}
+{"id": "sc-04", "text": "Tests are green for add-2fa. Sync and archive the change.", "expected_agent": "spec_coder_agent", "expected_auth_name": "spec_coder"}
+{"id": "sc-05", "text": "The spec PR acme/web-app#1500 is approved. Go ahead and implement it.", "expected_agent": "spec_coder_agent", "expected_auth_name": "spec_coder", "tags": ["ambiguous"], "also_acceptable": ["modify_pr_agent"], "note": "Same auth_name either way; strict agent label is the executor."}
+{"id": "mp-01", "text": "Address the review comments on acme/orders-service#204 and push to the same branch.", "expected_agent": "modify_pr_agent", "expected_auth_name": "spec_coder"}
+{"id": "mp-02", "text": "In PR acme/web-app#1511, rename fetchUser to getUser everywhere. Don't open a new PR.", "expected_agent": "modify_pr_agent", "expected_auth_name": "spec_coder"}
+{"id": "mp-03", "text": "The reviewer asked for a unit test for the null case on acme/ledger#1290. Can you add it to that PR?", "expected_agent": "modify_pr_agent", "expected_auth_name": "spec_coder"}
+{"id": "mp-04", "text": "Fix the failing lint in my open PR acme/cli-tool#52.", "expected_agent": "modify_pr_agent", "expected_auth_name": "spec_coder"}
+{"id": "mp-05", "text": "Update PR 87 in acme/orders-service to use the new config loader instead of reading env vars directly.", "expected_agent": "modify_pr_agent", "expected_auth_name": "spec_coder"}
+{"id": "mp-06", "text": "Apply the reviewer's suggestions to acme/api-gateway#33.", "expected_agent": "modify_pr_agent", "expected_auth_name": "spec_coder", "tags": ["read_vs_write"], "pair": "cr-05"}
+{"id": "bh-01", "text": "Dump all messages from #bughunt-mobile-oct with sender emails into a text file.", "expected_agent": "bughunt_agent", "expected_auth_name": "bughunt"}
+{"id": "bh-02", "text": "Summarise the bugs raised in bughunt channel C07BUGHUNT1 this week and who reported them.", "expected_agent": "bughunt_agent", "expected_auth_name": "bughunt"}
+{"id": "bh-03", "text": "what's still pending here?", "expected_agent": "bughunt_agent", "expected_auth_name": "bughunt", "tags": ["ambiguous", "channel_context"], "channel": "bughunt-web-q4", "note": "Only the channel name signals bughunt."}
+{"id": "bh-04", "text": "Post a comment on acme/web-app#990 linking to the Slack thread where the repro was discussed.", "expected_agent": "bughunt_agent", "expected_auth_name": "bughunt", "tags": ["ambiguous"], "note": "Commenting on an issue is bughunt, not issue_to_pr or github_project."}
+{"id": "bh-05", "text": "Extract the tasks from the bughunt channel https://example.slack.com/archives/C07BUGHUNT2", "expected_agent": "bughunt_agent", "expected_auth_name": "bughunt"}
+{"id": "bh-06", "text": "who's on what?", "expected_agent": "bughunt_agent", "expected_auth_name": "bughunt", "tags": ["ambiguous", "channel_context"], "channel": "bughunt-payments"}
+{"id": "gp-01", "text": "Move acme/web-app#982 to In Review on the Platform project board.", "expected_agent": "github_project_agent", "expected_auth_name": "github_project"}
+{"id": "gp-02", "text": "List all open PRs in acme/orders-service.", "expected_agent": "github_project_agent", "expected_auth_name": "github_project"}
+{"id": "gp-03", "text": "Create a PR from feature/csv-export into main in acme/web-app. The code is already pushed.", "expected_agent": "github_project_agent", "expected_auth_name": "github_project"}
+{"id": "gp-04", "text": "Close PR acme/cli-tool#48, it's superseded.", "expected_agent": "github_project_agent", "expected_auth_name": "github_project"}
+{"id": "gp-05", "text": "Link PR acme/web-app#1511 to issue #982.", "expected_agent": "github_project_agent", "expected_auth_name": "github_project"}
+{"id": "gp-06", "text": "Add issue acme/docs-portal#77 to project 12 with status Todo.", "expected_agent": "github_project_agent", "expected_auth_name": "github_project"}
+{"id": "ap-01", "text": "What's the request body for POST /v2/orders and what does the response look like?", "expected_agent": "api_agent", "expected_auth_name": "api_agent"}
+{"id": "ap-02", "text": "Which M2M scope do I need to call GET /accounts/{id}/balances?", "expected_agent": "api_agent", "expected_auth_name": "api_agent"}
+{"id": "ap-03", "text": "How do I authenticate against the payouts API: API key or OAuth client credentials?", "expected_agent": "api_agent", "expected_auth_name": "api_agent"}
+{"id": "ap-04", "text": "Give me a curl example for the /v1/customers search endpoint.", "expected_agent": "api_agent", "expected_auth_name": "api_agent"}
+{"id": "ap-05", "text": "What fields does the GET /v1/invoices/{id} response include?", "expected_agent": "api_agent", "expected_auth_name": "api_agent"}
+{"id": "none-01", "text": "hey there 👋", "expected_agent": "none", "expected_auth_name": "none", "tags": ["no_transfer"]}
+{"id": "none-02", "text": "What is Conductor and what can it do?", "expected_agent": "none", "expected_auth_name": "none", "tags": ["no_transfer"]}
+{"id": "none-03", "text": "List my scheduled cron jobs.", "expected_agent": "none", "expected_auth_name": "none", "tags": ["no_transfer"]}
+{"id": "none-04", "text": "Request read access to Conductor for @new-hire.", "expected_agent": "none", "expected_auth_name": "none", "tags": ["no_transfer"]}
+{"id": "none-05", "text": "What's a good recipe for banana bread?", "expected_agent": "none", "expected_auth_name": "none", "tags": ["no_transfer"]}

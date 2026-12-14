@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conductor: Open-Source AI Agents</title>
+<meta name="description" content="Conductor is an open-source team of AI agents: one coordinator and sixteen specialists. Ask once, in Slack or on your laptop, and the job goes to the agent built for it.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+<style>
+/* Layout: long-form reading column with charcoal "figure" panels and warm editorial illustrations. */
+:root {
+  --bg: #f7f2e8;
+  --fg: #25231f;
+  --muted: #6b6357;
+  --rule: #e3d9c7;
+  --accent: #9a6822;
+  --accent-soft: #f0e3c8;
+  --code-bg: #efe7d8;
+  --sans: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Newsreader", Charter, Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* Figure panels are fixed-look, identical in both themes */
+  --card-bg: #2b2926;
+  --card-line: #47423b;
+  --card-fg: #f3ede2;
+  --card-dim: #aaa194;
+  --ochre: #e0ad55;
+  --blue: #9cb3c6;
+  --sage: #a9bb92;
+  --clay: #d27e6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #1b1916; --fg: #ece5d8; --muted: #a39a8c; --rule: #35302a; --accent: #e0ad55; --accent-soft: #3a2f1d; --code-bg: #2a2622; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #1b1916; --fg: #ece5d8; --muted: #a39a8c; --rule: #35302a; --accent: #e0ad55; --accent-soft: #3a2f1d; --code-bg: #2a2622; color-scheme: dark; }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--serif); }
+.page { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 96px; }
+article { display: flex; flex-direction: column; gap: 20px; font-size: 19px; line-height: 1.65; counter-reset: sec fig; }
+article p, article ul, article ol { margin: 0; }
+article b { font-weight: 600; }
+article a { color: var(--accent); text-underline-offset: 3px; }
+article code { font-family: var(--mono); font-size: 0.8em; background: var(--code-bg); padding: 1px 6px; border-radius: 3px; }
+article > p:first-child::first-letter { float: left; font-family: var(--serif); font-weight: 600; font-size: 4.3em; line-height: 0.8; padding: 8px 12px 0 0; color: var(--accent); }
+
+.kicker { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; margin: 0; }
+.kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent); }
+h1 { font-family: var(--sans); font-weight: 700; font-size: clamp(34px, 6.4vw, 50px); line-height: 1.04; letter-spacing: -0.03em; margin: 18px 0 0; text-wrap: balance; }
+.dek { font-family: var(--serif); font-style: italic; font-size: 21px; color: var(--muted); line-height: 1.45; margin: 12px 0 0; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-family: var(--sans); font-size: 14px; color: var(--muted); margin: 22px 0 26px; }
+.meta .who { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 600; }
+.meta .avs { display: inline-flex; }
+.meta .av { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); color: var(--bg); font-family: var(--mono); font-size: 11px; font-weight: 600; box-shadow: 0 0 0 2px var(--bg); }
+.meta .av + .av { margin-left: -9px; }
+.meta .av:nth-child(2) { background: var(--accent); color: #fff; }
+.meta .av:nth-child(3) { background: #6f879b; color: #fff; }
+.meta .av:nth-child(4) { background: #8b6641; color: #fff; }
+.meta .sep { width: 4px; height: 4px; border-radius: 50%; background: var(--rule); }
+.meta a { color: inherit; }
+
+.hero { margin: 0 0 40px; border-radius: 6px; overflow: hidden; }
+.hero svg, .ill svg { display: block; width: 100%; height: auto; }
+
+article h2 { font-family: var(--sans); font-weight: 700; font-size: 27px; line-height: 1.15; letter-spacing: -0.02em; margin: 30px 0 0; text-wrap: balance; display: flex; flex-direction: column; gap: 10px; counter-increment: sec; }
+article h2::before { content: counter(sec, decimal-leading-zero); font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: var(--accent); padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.quote { font-style: italic; font-size: 22px; padding-left: 18px; border-left: 3px solid var(--accent); }
+.pull { font-family: var(--sans); font-weight: 600; font-size: clamp(26px, 4.6vw, 34px); line-height: 1.15; letter-spacing: -0.025em; text-align: center; padding: 26px 8px; margin: 8px 0; border-top: 2px solid var(--fg); border-bottom: 1px solid var(--rule); text-wrap: balance; }
+.pull::before { content: "\201C"; display: block; font-family: var(--serif); font-size: 64px; line-height: 0.6; color: var(--accent); margin-bottom: 8px; }
+.footnote { font-family: var(--sans); font-size: 14px; color: var(--muted); background: var(--code-bg); border-radius: 6px; padding: 14px 16px; margin-top: 18px !important; }
+
+/* ---------- Illustrations ---------- */
+.ill { margin: 14px 0; display: flex; flex-direction: column; gap: 10px; }
+.ill .frame { border-radius: 6px; overflow: hidden; }
+.ill.narrow .frame { max-width: 440px; width: 100%; align-self: center; }
+.ill figcaption, .fig figcaption { font-family: var(--sans); font-size: 14px; color: var(--muted); padding-left: 12px; border-left: 2px solid var(--accent); }
+
+/* ---------- Figure panels ---------- */
+.fig { margin: 14px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.card { counter-increment: fig; box-sizing: border-box; width: 100%; max-width: 680px; color: var(--card-fg); border: 1px solid var(--card-line); border-radius: 6px; padding: 0 26px 24px; font-family: var(--sans); display: flex; flex-direction: column; gap: 18px; line-height: 1.38;
+  background-color: var(--card-bg);
+  background-image: linear-gradient(rgba(224,173,85,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(224,173,85,0.05) 1px, transparent 1px);
+  background-size: 24px 24px; }
+.card .k { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--card-dim); margin: 0 -26px; padding: 12px 26px; border-bottom: 1px solid var(--card-line); display: flex; gap: 12px; align-items: center; }
+.card .k::before { content: "FIG. " counter(fig, decimal-leading-zero); color: var(--ochre); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.card .t { font-size: 25px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; text-wrap: balance; }
+.card .dim { color: var(--card-dim); }
+.card .bottom { font-size: 15px; font-weight: 600; padding-top: 4px; }
+.ochre { color: var(--ochre); } .blue { color: var(--blue); } .sage { color: var(--sage); } .clay { color: var(--clay); }
+@media (max-width: 520px) { .card { padding: 0 16px 18px; } .card .k { margin: 0 -16px; padding: 12px 16px; } .card .t { font-size: 22px; } }
+
+.svc { background: rgba(32,30,27,0.85); border: 1px solid var(--card-line); border-top: 3px solid var(--card-line); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.svc.blue-b { border-top-color: var(--blue); } .svc.ochre-b { border-top-color: var(--ochre); } .svc.sage-b { border-top-color: var(--sage); } .svc.clay-b { border-top-color: var(--clay); }
+.svc .n { font-family: var(--mono); font-weight: 600; font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.svc .pill { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; font-weight: 500; }
+.svc .d { font-size: 14px; color: var(--card-dim); }
+.svc .s { font-size: 14px; font-weight: 600; margin-top: auto; }
+.svc ul { margin: 0; list-style: square; padding-left: 1.1em; font-size: 14px; color: var(--card-dim); display: flex; flex-direction: column; gap: 5px; }
+.rule { font-family: var(--mono); font-size: 12.5px; color: var(--card-dim); display: flex; flex-wrap: wrap; gap: 8px; }
+.rule span { border: 1px solid var(--card-line); border-radius: 999px; padding: 4px 11px; background: rgba(32,30,27,0.85); }
+.rule b { color: var(--ochre); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.claim { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.bench { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+
+.layers { display: flex; flex-direction: column; gap: 8px; }
+.layer { display: grid; grid-template-columns: 110px 1fr 150px; gap: 14px; padding: 12px 14px; background: rgba(32,30,27,0.85); border: 1px solid var(--card-line); border-radius: 4px; font-size: 14px; align-items: baseline; }
+.layer.h { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--card-dim); background: none; border: 0; padding: 0 15px; }
+.layer .ln { font-family: var(--mono); font-weight: 600; font-size: 13px; }
+.layer .q { color: var(--card-dim); }
+@media (max-width: 560px) { .layer { grid-template-columns: 1fr; gap: 4px; } .layer.h { display: none; } }
+
+.box { background: rgba(32,30,27,0.85); border: 1px solid var(--card-line); border-radius: 4px; padding: 10px 12px; font-size: 14px; min-width: 0; }
+.box.ochre-b { border-color: var(--ochre); } .box.blue-b { border-color: var(--blue); } .box.sage-b { border-color: var(--sage); }
+.box.fill { background: #36322d; }
+.box .lbl { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--card-dim); margin-bottom: 3px; }
+.ar { font-family: var(--mono); font-size: 13px; color: var(--ochre); white-space: nowrap; text-align: center; }
+.order { display: flex; flex-direction: column; gap: 14px; }
+.order .line { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 12px; align-items: center; }
+.order .tag { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.lane { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr); gap: 8px; align-items: center; }
+@media (max-width: 560px) { .order .line { grid-template-columns: 1fr; } .lane { grid-template-columns: 1fr; } .lane .ar { transform: rotate(90deg); } }
+
+.cta { display: flex; flex-direction: column; gap: 6px; font-family: var(--sans); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 16px 18px; background: var(--code-bg); }
+.cta .l { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.cta a { font-size: 19px; font-weight: 600; color: var(--fg); text-decoration-color: var(--accent); text-underline-offset: 4px; word-break: break-word; }
+.cta .d { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="kicker">Open source · AI agents</p>
+  <h1>“Who owns this?” Now an open-source AI agent picks it up</h1>
+  <p class="dek">Conductor is an open-source team of AI agents: one coordinator and sixteen specialists. Ask once, in Slack or on your laptop, and the job goes to the agent built for it.</p>
+  <div class="meta">
+    <span class="who"><span class="avs"><span class="av">R</span><span class="av">F</span><span class="av">G</span><span class="av">RW</span></span> Raju, Faiq, Goldius &amp; Rong Wei</span>
+    <span class="sep"></span><span>November 2026</span>
+    <span class="sep"></span><span>~11 min read</span>
+    <span class="sep"></span><a href="https://github.com/deriv-com/conductor">github.com/deriv-com/conductor</a>
+  </div>
+
+  <figure class="hero"><svg viewBox="0 0 1600 900" role="img" aria-label="A late-afternoon office seen from a desk: an open laptop showing soft blocks of a chat, a coffee cup, a blank notebook and an empty chair pulled close. Behind, people sit in meetings behind glass."><defs>
+  <filter id="grain-hero" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.18  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.09 0"/>
+  </filter>
+  <filter id="soft-hero"><feGaussianBlur stdDeviation="5"/></filter>
+  <linearGradient id="beam-hero" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6" stop-opacity="0.55"/><stop offset="1" stop-color="#fff8e6" stop-opacity="0"/></linearGradient><linearGradient id="desk-hero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c19a6b"/><stop offset="1" stop-color="#a97d4f"/></linearGradient>
+</defs><rect width="1600" height="900" fill="#efe6d6"/><g filter="url(#soft-hero)"><rect x="0" y="560" width="1600" height="120" fill="#e2d5bf"/><rect x="70" y="170" width="420" height="400" fill="#cdd6dc" opacity="0.55"/><rect x="70" y="170" width="420" height="400" fill="none" stroke="#6a635a" stroke-width="6" opacity="0.5"/><path d="M70,250 H490" stroke="#f7f1e6" stroke-width="10" opacity="0.6"/><rect x="520" y="170" width="360" height="400" fill="#cdd6dc" opacity="0.55"/><rect x="520" y="170" width="360" height="400" fill="none" stroke="#6a635a" stroke-width="6" opacity="0.5"/><path d="M520,250 H880" stroke="#f7f1e6" stroke-width="10" opacity="0.6"/><rect x="130" y="440" width="300" height="24" rx="6" fill="#8b6641" opacity="0.7"/><g transform="translate(190,640) scale(0.52)"><rect x="-12" y="-402" width="24" height="34" fill="#c58f68"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#6f879b"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#c58f68" opacity="0.9"/><path d="M-50,-355 L-64,-282 L-62,-206" fill="none" stroke="#6f879b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-62" cy="-206" r="13" fill="#c58f68"/><path d="M50,-355 L64,-282 L62,-206" fill="none" stroke="#6f879b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="-206" r="13" fill="#c58f68"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#c58f68"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#c58f68"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#c58f68"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-34,-438 Q-38,-480 0,-478 Q38,-480 34,-438 Q30,-460 4,-462 Q-22,-462 -34,-438 Z" fill="#2e2c29"/></g><g transform="translate(300,640) scale(0.52)"><rect x="-12" y="-402" width="24" height="34" fill="#5e3d2a"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#c48f3c"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#5e3d2a" opacity="0.9"/><path d="M-50,-355 L-64,-282 L-62,-206" fill="none" stroke="#c48f3c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-62" cy="-206" r="13" fill="#5e3d2a"/><path d="M50,-355 L64,-282 L62,-206" fill="none" stroke="#c48f3c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="-206" r="13" fill="#5e3d2a"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#5e3d2a"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#5e3d2a"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#5e3d2a"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><circle cx="-26" cy="-450" r="15" fill="#2e2c29"/><circle cx="-14" cy="-466" r="16" fill="#2e2c29"/><circle cx="4" cy="-470" r="17" fill="#2e2c29"/><circle cx="22" cy="-462" r="15" fill="#2e2c29"/><circle cx="30" cy="-444" r="12" fill="#2e2c29"/><circle cx="-32" cy="-432" r="10" fill="#2e2c29"/></g><g transform="translate(390,640) scale(0.52)"><rect x="-41" y="-478" width="82" height="118" rx="38" fill="#d9b26f"/><rect x="-12" y="-402" width="24" height="34" fill="#e3bc98"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#6a635a"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#e3bc98" opacity="0.9"/><path d="M-50,-355 L-64,-282 L-62,-206" fill="none" stroke="#6a635a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-62" cy="-206" r="13" fill="#e3bc98"/><path d="M50,-355 L64,-282 L62,-206" fill="none" stroke="#6a635a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="-206" r="13" fill="#e3bc98"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#e3bc98"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#e3bc98"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#e3bc98"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-34,-438 Q-38,-480 0,-478 Q38,-480 34,-438 Q30,-460 4,-462 Q-22,-462 -34,-438 Z" fill="#d9b26f"/></g><rect x="120" y="455" width="320" height="110" fill="#cdd6dc" opacity="0.5"/><rect x="560" y="260" width="180" height="120" fill="#f7f1e6" opacity="0.9"/><g transform="translate(790,560) scale(0.62)"><rect x="-40" y="-205" width="35" height="200" rx="15" fill="#6f879b"/><rect x="5" y="-205" width="35" height="200" rx="15" fill="#6f879b"/><ellipse cx="-26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><ellipse cx="26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><rect x="-12" y="-402" width="24" height="34" fill="#8a5a3c"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#f7f1e6"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#8a5a3c" opacity="0.9"/><path d="M-50,-355 L-90,-400 L-120,-440" fill="none" stroke="#f7f1e6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-120" cy="-440" r="13" fill="#8a5a3c"/><path d="M50,-355 L64,-282 L62,-206" fill="none" stroke="#f7f1e6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="-206" r="13" fill="#8a5a3c"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#8a5a3c"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#8a5a3c"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#8a5a3c"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-32,-440 Q-34,-472 0,-472 Q34,-472 32,-440 Q24,-456 0,-457 Q-24,-456 -32,-440 Z" fill="#2e2c29"/></g><rect x="980" y="90" width="560" height="470" fill="#f7f1e6"/><g fill="#9fb1c0" opacity="0.35"><rect x="1010" y="330" width="90" height="230"/><rect x="1120" y="270" width="70" height="290"/><rect x="1210" y="360" width="120" height="200"/><rect x="1350" y="300" width="80" height="260"/><rect x="1440" y="380" width="90" height="180"/></g><g stroke="#6a635a" stroke-width="10" fill="none" opacity="0.8"><rect x="980" y="90" width="560" height="470"/><path d="M1260,90 V560 M980,325 H1540"/></g></g><polygon points="980,90 1540,90 900,900 120,900" fill="url(#beam-hero)" opacity="0.6"/><polygon points="0,660 1600,660 1600,900 0,900" fill="url(#desk-hero)"/><rect x="0" y="652" width="1600" height="12" fill="#c19a6b"/><rect x="1300" y="430" width="240" height="330" rx="46" fill="#46423d"/><rect x="1322" y="452" width="196" height="286" rx="34" fill="#6a635a" opacity="0.35"/><rect x="1270" y="700" width="300" height="40" rx="18" fill="#2e2c29"/><rect x="1405" y="740" width="30" height="170" fill="#2e2c29"/><polygon points="170,760 330,744 340,850 176,866" fill="#f7f1e6"/><polygon points="330,744 490,752 500,860 340,850" fill="#fbf7ef"/><path d="M330,744 L340,850" stroke="#6a635a" stroke-width="2" opacity="0.5"/><polygon points="176,866 340,850 500,860 340,858" fill="#6a635a" opacity="0.25"/><g transform="rotate(-24 520 800)"><rect x="440" y="794" width="170" height="11" fill="#c48f3c"/><polygon points="610,794 632,799.5 610,805" fill="#e2d5bf"/><rect x="432" y="794" width="10" height="11" fill="#a5493b"/></g><polygon points="560,800 1000,800 960,752 600,752" fill="#6a635a"/><polygon points="560,800 1000,800 1000,808 560,808" fill="#2e2c29"/><polygon points="600,754 960,754 975,470 585,470" fill="#2e2c29"/><polygon points="616,740 946,740 958,488 602,488" fill="#3b3935"/><rect x="625" y="510" width="170" height="24" rx="12" fill="#9fb1c0" opacity="0.92"/><rect x="760" y="552" width="175" height="24" rx="12" fill="#d9b26f" opacity="0.92"/><rect x="625" y="594" width="220" height="24" rx="12" fill="#e2d5bf" opacity="0.92"/><rect x="625" y="626" width="140" height="24" rx="12" fill="#e2d5bf" opacity="0.92"/><rect x="800" y="668" width="135" height="24" rx="12" fill="#d9b26f" opacity="0.92"/><rect x="622" y="708" width="318" height="16" rx="8" fill="#6a635a"/><ellipse cx="1125" cy="806" rx="78" ry="15" fill="#f7f1e6"/><ellipse cx="1125" cy="806" rx="78" ry="15" fill="none" stroke="#6a635a" stroke-opacity="0.3"/><path d="M1182,720 q42,4 34,38 q-6,24 -40,22" fill="none" stroke="#f7f1e6" stroke-width="12"/><path d="M1068,712 L1182,712 L1172,792 Q1125,808 1078,792 Z" fill="#f7f1e6"/><path d="M1125,712 L1182,712 L1172,792 Q1150,800 1125,802 Z" fill="#6a635a" opacity="0.12"/><ellipse cx="1125" cy="712" rx="57" ry="11" fill="#6d4a2e"/><g fill="none" stroke="#f7f1e6" stroke-width="5" stroke-linecap="round" opacity="0.6"><path d="M1110,690 q-14,-22 0,-44 q14,-22 0,-44"/><path d="M1142,684 q-12,-18 0,-36"/></g><rect width="1600" height="900" filter="url(#grain-hero)"/></svg></figure>
+
+  <article>
+    <p>It is 4:17 on a Tuesday. Someone pastes a customer complaint into Slack.</p>
+    <p>The rule that turned the customer away lives in one tool, the charts in another, and the ticket, if anyone has written one, in a third. Three people get mentioned. Two of them are in meetings, and the third answers at 6:40 with a single word: <i>looking</i>.</p>
+    <p>The engineering, when it finally starts, is often straightforward; the expensive part is the hunt that comes first. Who can read this rule? Who can look at the charts without making things worse? And who will turn the ticket into a change someone can review?</p>
+    <p>Conductor is the open-source project we built for that hour of the day: a team of AI agents that each do one kind of work.</p>
+    <p>You talk to it the way you already talk to colleagues: mention <code>@Conductor</code> in Slack and say what you need, or open a simple chat on your own machine and do the same. You do not have to know the org chart. A coordinator agent reads the message and passes it to the specialist agent that does that kind of work. What they replace is a very human habit: the scavenger hunt.</p>
+
+    <figure class="ill"><div class="frame"><svg viewBox="0 0 1500 1000" role="img" aria-label="A calm room. One person sits listening, chin on hand. Four colleagues wait around them, each holding one object: a magnifying glass, a thin blank rulebook, a small red desk lamp and a paper ticket stub."><defs>
+  <filter id="grain-hand" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.18  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.09 0"/>
+  </filter>
+  <filter id="soft-hand"><feGaussianBlur stdDeviation="5"/></filter>
+  <linearGradient id="beam-hand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8e6" stop-opacity="0.5"/><stop offset="1" stop-color="#fff8e6" stop-opacity="0"/></linearGradient>
+</defs><rect width="1500" height="1000" fill="#efe6d6"/><rect y="800" width="1500" height="200" fill="#e2d5bf"/><rect y="792" width="1500" height="10" fill="#6a635a" opacity="0.25"/><rect x="90" y="120" width="300" height="430" fill="#f7f1e6"/><g stroke="#6a635a" stroke-width="9" fill="none" opacity="0.7"><rect x="90" y="120" width="300" height="430"/><path d="M240,120 V550 M90,335 H390"/></g><polygon points="90,120 390,120 1000,1000 300,1000" fill="url(#beam-hand)" opacity="0.6"/><rect x="1080" y="170" width="300" height="200" fill="#ecd7ad" opacity="0.7"/><rect x="1105" y="195" width="70" height="58" fill="#f7f1e6"/><rect x="1200" y="205" width="70" height="58" fill="#cdd6dc"/><rect x="1290" y="192" width="70" height="58" fill="#f7f1e6"/><rect x="1120" y="285" width="70" height="58" fill="#cdd6dc"/><rect x="1230" y="280" width="70" height="58" fill="#f7f1e6"/><path d="M750,0 V230" stroke="#46423d" stroke-width="3"/><path d="M700,268 Q750,200 800,268 Z" fill="#c48f3c"/><rect x="660" y="600" width="180" height="200" rx="34" fill="#46423d"/><g transform="translate(750,1010) scale(1)"><rect x="-41" y="-478" width="82" height="118" rx="38" fill="#2e2c29"/><rect x="-12" y="-402" width="24" height="34" fill="#c58f68"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#6f879b"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#c58f68" opacity="0.9"/><path d="M-50,-355 L-62,-260 L-14,-396" fill="none" stroke="#6f879b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-14" cy="-396" r="13" fill="#c58f68"/><path d="M50,-355 L74,-262 L16,-258" fill="none" stroke="#6f879b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="-258" r="13" fill="#c58f68"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#c58f68"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#c58f68"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#c58f68"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-34,-438 Q-38,-480 0,-478 Q38,-480 34,-438 Q30,-460 4,-462 Q-22,-462 -34,-438 Z" fill="#2e2c29"/></g><rect x="738" y="770" width="24" height="190" fill="#46423d"/><ellipse cx="750" cy="962" rx="90" ry="14" fill="#46423d"/><ellipse cx="750" cy="772" rx="240" ry="44" fill="#a97d4f"/><ellipse cx="750" cy="764" rx="240" ry="44" fill="#c19a6b"/><rect x="830" y="745" width="70" height="12" rx="3" fill="#f7f1e6" transform="rotate(-6 865 751)"/><g transform="translate(250,985) scale(1.04)"><rect x="-40" y="-205" width="35" height="200" rx="15" fill="#46423d"/><rect x="5" y="-205" width="35" height="200" rx="15" fill="#46423d"/><ellipse cx="-26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><ellipse cx="26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><rect x="-12" y="-402" width="24" height="34" fill="#e3bc98"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#c48f3c"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#e3bc98" opacity="0.9"/><path d="M-50,-355 L-64,-282 L-62,-206" fill="none" stroke="#c48f3c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-62" cy="-206" r="13" fill="#e3bc98"/><path d="M50,-355 L82,-292 L58,-302" fill="none" stroke="#c48f3c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="58" cy="-302" r="13" fill="#e3bc98"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#e3bc98"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#e3bc98"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#e3bc98"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-34,-438 Q-38,-480 0,-478 Q38,-480 34,-438 Q30,-460 4,-462 Q-22,-462 -34,-438 Z" fill="#d9b26f"/><g fill="none" stroke="#2e2c29" stroke-width="3"><rect x="-26" y="-442" width="20" height="14" rx="5"/><rect x="6" y="-442" width="20" height="14" rx="5"/><path d="M-6,-436 h12"/></g><path d="M58,-300 L36,-352" stroke="#2e2c29" stroke-width="9" stroke-linecap="round"/><circle cx="28" cy="-378" r="27" fill="#cdd6dc" fill-opacity="0.6" stroke="#2e2c29" stroke-width="7"/></g><g transform="translate(475,945) scale(0.95)"><rect x="-40" y="-205" width="35" height="200" rx="15" fill="#6f879b"/><rect x="5" y="-205" width="35" height="200" rx="15" fill="#6f879b"/><ellipse cx="-26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><ellipse cx="26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><rect x="-12" y="-402" width="24" height="34" fill="#5e3d2a"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#f7f1e6"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#5e3d2a" opacity="0.9"/><rect x="-44" y="-300" width="88" height="66" rx="3" fill="#6f879b"/><rect x="-44" y="-300" width="10" height="66" fill="#46423d" opacity="0.5"/><rect x="-30" y="-292" width="68" height="50" fill="#f7f1e6" opacity="0.18"/><path d="M-50,-355 L-70,-292 L-34,-262" fill="none" stroke="#f7f1e6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-34" cy="-262" r="13" fill="#5e3d2a"/><path d="M50,-355 L70,-292 L34,-262" fill="none" stroke="#f7f1e6" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="-262" r="13" fill="#5e3d2a"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#5e3d2a"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#5e3d2a"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#5e3d2a"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><circle cx="-26" cy="-450" r="15" fill="#2e2c29"/><circle cx="-14" cy="-466" r="16" fill="#2e2c29"/><circle cx="4" cy="-470" r="17" fill="#2e2c29"/><circle cx="22" cy="-462" r="15" fill="#2e2c29"/><circle cx="30" cy="-444" r="12" fill="#2e2c29"/><circle cx="-32" cy="-432" r="10" fill="#2e2c29"/></g><g transform="translate(1025,945) scale(0.95)"><rect x="-40" y="-205" width="35" height="200" rx="15" fill="#2e2c29"/><rect x="5" y="-205" width="35" height="200" rx="15" fill="#2e2c29"/><ellipse cx="-26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><ellipse cx="26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><rect x="-12" y="-402" width="24" height="34" fill="#d6a57f"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#6a635a"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#d6a57f" opacity="0.9"/><ellipse cx="0" cy="-252" rx="32" ry="9" fill="#a5493b"/><path d="M0,-254 L-14,-306 L18,-334" fill="none" stroke="#a5493b" stroke-width="7" stroke-linejoin="round"/><path d="M6,-344 L42,-354 L38,-312 Z" fill="#a5493b"/><circle cx="-14" cy="-306" r="5" fill="#2e2c29"/><path d="M-50,-355 L-70,-292 L-24,-258" fill="none" stroke="#6a635a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-24" cy="-258" r="13" fill="#d6a57f"/><path d="M50,-355 L70,-292 L24,-258" fill="none" stroke="#6a635a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="-258" r="13" fill="#d6a57f"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#d6a57f"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#d6a57f"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#d6a57f"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-34,-438 Q-38,-480 0,-478 Q38,-480 34,-438 Q30,-460 4,-462 Q-22,-462 -34,-438 Z" fill="#46423d"/><circle cx="0" cy="-478" r="17" fill="#46423d"/></g><g transform="translate(1250,985) scale(1.04)"><rect x="-40" y="-205" width="35" height="200" rx="15" fill="#46423d"/><rect x="5" y="-205" width="35" height="200" rx="15" fill="#46423d"/><ellipse cx="-26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><ellipse cx="26" cy="-5" rx="27" ry="10" fill="#2e2c29"/><rect x="-12" y="-402" width="24" height="34" fill="#8a5a3c"/><path d="M-60,-348 Q-64,-372 -38,-377 L38,-377 Q64,-372 60,-348 L53,-188 L-53,-188 Z" fill="#9fb1c0"/><path d="M-14,-377 L0,-358 L14,-377 Z" fill="#8a5a3c" opacity="0.9"/><path d="M-50,-355 L-86,-302 L-84,-262" fill="none" stroke="#9fb1c0" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-84" cy="-262" r="13" fill="#8a5a3c"/><path d="M50,-355 L64,-282 L62,-206" fill="none" stroke="#9fb1c0" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="-206" r="13" fill="#8a5a3c"/><ellipse cx="-31" cy="-430" rx="6" ry="10" fill="#8a5a3c"/><ellipse cx="31" cy="-430" rx="6" ry="10" fill="#8a5a3c"/><ellipse cx="0" cy="-432" rx="31" ry="37" fill="#8a5a3c"/><path d="M2,-436 q5,12 -2,15" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round"/><path d="M-32,-440 Q-34,-472 0,-472 Q34,-472 32,-440 Q24,-456 0,-457 Q-24,-456 -32,-440 Z" fill="#2e2c29"/><g transform="rotate(-10 -96 -270)"><rect x="-122" y="-286" width="54" height="30" rx="3" fill="#f7f1e6" stroke="#6a635a" stroke-width="2"/><path d="M-104,-286 V-256" stroke="#6a635a" stroke-width="2" stroke-dasharray="3 4"/></g></g><rect width="1500" height="1000" filter="url(#grain-hand)"/></svg></div><figcaption>One coordinator listens. The specialist who does that kind of work takes it from there.</figcaption></figure>
+
+    <h2>A complaint, a rule, and a plain explanation</h2>
+    <p>Take the 4:17 message.</p>
+    <p class="quote">“Walk me through why this person was turned down.”</p>
+    <p>One specialist reads the decision rules, which live in GoRules, and explains the path in ordinary language: which condition fired, what would have had to be different, and what else that rule touches. A second specialist can draft a change to those rules, and only when someone asks for a change. The person who explains does not quietly edit the policy on the way out.</p>
+
+    <figure class="fig">
+      <div class="card" role="img" aria-label="Two business rules specialists. The read-only analyst explains which condition fired, what would have had to be different and what else the rule touches. The engineer with write access drafts a change only when someone asks for one.">
+        <div class="k">Business rules · Two specialists</div>
+        <div class="t">Explaining is not editing.</div>
+        <div class="claim">
+          <div class="svc blue-b">
+            <div class="n blue">Rules Analyst <span class="pill">read-only</span></div>
+            <ul>
+              <li>Which condition fired</li>
+              <li>What would have had to be different</li>
+              <li>What else that rule touches</li>
+            </ul>
+            <div class="s">Ask freely.</div>
+          </div>
+          <div class="svc ochre-b">
+            <div class="n ochre">Rules Engineer <span class="pill">write access</span></div>
+            <ul>
+              <li>Drafts a change to the decision model</li>
+              <li>Only when someone asks for a change</li>
+              <li>A separate specialist, on purpose</li>
+            </ul>
+            <div class="s">Change on request.</div>
+          </div>
+        </div>
+        <div class="bottom">A question stays a question. <span class="dim">The answer never rewrites the rulebook.</span></div>
+      </div>
+    </figure>
+
+    <p>That split matters, because plenty of questions are just questions. A product manager wants to understand a threshold; a support lead wants to tell a customer the truth. Both should be able to ask without worrying that the answer will rewrite the rulebook.</p>
+
+    <h2>The pull request that has been sitting there</h2>
+    <p>Someone drops a link.</p>
+    <p class="quote">“Can you review this?”</p>
+    <p>A reviewer reads the change for quality, for safety, and for whether the shape of it still makes sense six months from now. If the worry is security in particular, a different reviewer takes that pass on its own: the kind of look that asks where a secret might leak, where a permission is wider than it should be, where a dependency is carrying someone else’s bug.</p>
+    <p>In Slack, the reviewer shows its draft in the thread first. The tool that posts to the pull request is blocked in code until someone replies with a plain yes after seeing that draft, so a request cannot approve itself: “review this and post it” does not count. The bot also does not approve pull requests. If it is asked to, it posts a comment instead, unless you deliberately switch approvals on. Reviews that run unattended in GitHub Actions skip the gate by design, because there is nobody in a thread to ask.</p>
+    <p class="pull">Shipping a review nobody asked to publish is how trust in a bot dies in a week.</p>
+
+    <h2>When something is actually on fire</h2>
+    <p>The channel changes tone: short messages, a link to an incident, a graph nobody has time to narrate.</p>
+    <p>The system specialist starts by reading: the monitoring you already use, including Datadog, and the incident notes you already keep, including incident.io. It can tell you what the last few days looked like, which service is loud, and what the incident record already says. It can also query a data warehouse, with questions that only read.</p>
+
+    <figure class="ill"><div class="frame"><svg viewBox="0 0 1500 1000" role="img" aria-label="A person alone at a wide desk, reading rather than typing. Two monitors show abstract charts in dusty blue and ochre. A blank notebook lies open and a phone sits face-down."><defs>
+  <filter id="grain-inc" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.18  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.09 0"/>
+  </filter>
+  <filter id="soft-inc"><feGaussianBlur stdDeviation="5"/></filter>
+  <linearGradient id="beam-inc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4f7" stop-opacity="0.55"/><stop offset="1" stop-color="#eef4f7" stop-opacity="0"/></linearGradient>
+</defs><rect width="1500" height="1000" fill="#e3e2dc"/><rect x="1180" y="60" width="260" height="520" fill="#eef1f0"/><g stroke="#6a635a" stroke-width="9" fill="none" opacity="0.6"><rect x="1180" y="60" width="260" height="520"/><path d="M1310,60 V580"/></g><polygon points="1180,60 1440,60 700,1000 200,1000" fill="url(#beam-inc)" opacity="0.7"/><rect x="525" y="540" width="20" height="100" fill="#46423d"/><rect x="480" y="630" width="110" height="14" rx="5" fill="#46423d"/><rect x="360" y="290" width="350" height="250" rx="10" fill="#2e2c29"/><rect x="374" y="304" width="322" height="222" rx="3" fill="#34383b"/><rect x="965" y="540" width="20" height="100" fill="#46423d"/><rect x="920" y="630" width="110" height="14" rx="5" fill="#46423d"/><rect x="800" y="290" width="350" height="250" rx="10" fill="#2e2c29"/><rect x="814" y="304" width="322" height="222" rx="3" fill="#34383b"/><path d="M378,500 L420,470 L462,482 L504,430 L546,446 L588,380 L630,410 L672,360 L692,372 L692,522 L378,522 Z" fill="#6f879b" opacity="0.55"/><polyline points="378,440 420,452 462,420 504,446 546,400 588,428 630,350 672,392 692,384" fill="none" stroke="#d9b26f" stroke-width="5" stroke-linejoin="round"/><g stroke="#6a635a" stroke-width="1.5" opacity="0.6"><path d="M378,340 H692 M378,400 H692 M378,460 H692"/></g><rect x="828" y="452" width="18" height="60" fill="#9fb1c0" opacity="0.85"/><rect x="858" y="428" width="18" height="84" fill="#9fb1c0" opacity="0.85"/><rect x="888" y="442" width="18" height="70" fill="#9fb1c0" opacity="0.85"/><rect x="918" y="402" width="18" height="110" fill="#9fb1c0" opacity="0.85"/><rect x="948" y="416" width="18" height="96" fill="#9fb1c0" opacity="0.85"/><rect x="978" y="362" width="18" height="150" fill="#d9b26f" opacity="0.85"/><rect x="1008" y="384" width="18" height="128" fill="#d9b26f" opacity="0.85"/><rect x="1038" y="422" width="18" height="90" fill="#9fb1c0" opacity="0.85"/><rect x="1068" y="436" width="18" height="76" fill="#9fb1c0" opacity="0.85"/><rect x="1098" y="448" width="18" height="64" fill="#9fb1c0" opacity="0.85"/><polyline points="828,350 888,342 948,356 1008,330 1068,338 1128,326" fill="none" stroke="#cdd6dc" stroke-width="3"/><polygon points="60,640 1440,640 1500,720 0,720" fill="#c19a6b"/><rect x="0" y="720" width="1500" height="280" fill="#8b6641"/><polygon points="150,690 270,668 280,700 160,722" fill="#f7f1e6"/><polygon points="270,668 390,676 400,708 280,700" fill="#fbf8f1"/><path d="M412,700 L480,684" stroke="#2e2c29" stroke-width="6" stroke-linecap="round"/><polygon points="1100,676 1190,672 1200,702 1106,708" fill="#2e2c29"/><circle cx="1180" cy="680" r="4" fill="#6a635a"/><path d="M1270,612 L1330,612 L1325,676 Q1300,684 1275,676 Z" fill="#cdd6dc"/><ellipse cx="1300" cy="612" rx="30" ry="7" fill="#5a4636"/><path d="M640,705 Q620,660 690,610 L735,606" fill="none" stroke="#6f879b" stroke-width="40" stroke-linecap="round"/><path d="M880,705 Q910,660 840,610 L790,606" fill="none" stroke="#6f879b" stroke-width="40" stroke-linecap="round"/><path d="M660,640 Q662,590 712,584 L812,584 Q862,590 864,640 L852,800 L672,800 Z" fill="#6f879b"/><rect x="748" y="540" width="28" height="50" fill="#c58f68"/><ellipse cx="762" cy="516" rx="44" ry="52" fill="#46423d"/><ellipse cx="762" cy="490" rx="40" ry="34" fill="#2e2c29" opacity="0.35"/><ellipse cx="718" cy="520" rx="7" ry="12" fill="#c58f68"/><ellipse cx="806" cy="520" rx="7" ry="12" fill="#c58f68"/><rect x="640" y="680" width="244" height="330" rx="44" fill="#2e2c29"/><rect x="662" y="700" width="200" height="290" rx="32" fill="#46423d" opacity="0.6"/><rect width="1500" height="1000" filter="url(#grain-inc)"/></svg></div><figcaption>Attention, not panic. In the middle of an incident, the specialist reads and summarises.</figcaption></figure>
+
+    <p>It leaves production alone, because in the middle of an incident a calm summary is worth more than another pair of hands on the keyboard.</p>
+
+    <h2>The ticket that has been “ready” all week</h2>
+    <p>Some work is not a mystery at all. The issue is written and the acceptance notes are there; it has simply been waiting for someone with a free afternoon.</p>
+    <p>Ask, and an engineer turns that GitHub issue, or that ClickUp task, into a pull request you can read. If the first version is close but not right, a follow-up can land on the same request. Planning a larger change can start as a written spec and a first pull request, then move to the implementation once the spec is the thing you actually want.</p>
+    <p>In an interactive session, the issue-to-PR engineer has to post its plan and get a yes before it can write code. The tools that create branches, edit files, push or open a pull request are blocked until someone in the thread approves the plan.</p>
+    <p>A release can be started from the same conversation, with the result reported back in Slack. The release specialist shows the workflow and its inputs, and the trigger stays blocked until a person confirms. Wording in the request such as “run it without confirmation” no longer skips that step. Only server-side settings can: scheduled jobs, and release bots you have explicitly allowlisted.</p>
+    <p>These gates have limits, and we would rather name them. They check that a person said yes after seeing a draft. They do not compare what gets posted with what was shown, and anyone allowed into the thread can give the yes. The issue-to-PR plan gate is looser than the other two: it reads the original request as well, so “implement this issue, go ahead” approves its own plan. A few other write specialists, such as the modify-PR engineer and the spec planner, are not behind these gates yet. Branch protection and workflow approvals are still worth keeping on.</p>
+
+    <figure class="fig">
+      <div class="card" role="img" aria-label="Where a person's yes is required, all enforced in code. Turning an issue into a pull request: write tools blocked until the plan is approved. Posting a review: blocked until someone confirms after the draft, and the bot does not approve. Starting a release: the trigger is blocked until someone confirms; only scheduled jobs and allowlisted bots bypass it.">
+        <div class="k">Shipping · Where the yes lives</div>
+        <div class="t">Every write here waits for a person, in code.</div>
+        <div class="order">
+          <div class="line"><span class="tag sage">Ticket</span>
+            <div class="lane">
+              <div class="box"><span class="lbl">Ask</span>GitHub issue or ClickUp task</div>
+              <span class="ar">→</span>
+              <div class="box sage-b fill"><span class="lbl">Engineer</span>Posts a plan. Write tools blocked until approved</div>
+              <span class="ar">→</span>
+              <div class="box"><span class="lbl">Gate</span><span class="sage">Enforced in code</span></div>
+            </div>
+          </div>
+          <div class="line"><span class="tag sage">Review</span>
+            <div class="lane">
+              <div class="box"><span class="lbl">Ask</span>A pull request link</div>
+              <span class="ar">→</span>
+              <div class="box sage-b fill"><span class="lbl">Reviewer</span>Drafts in the thread. Posts after a yes. No approvals by default</div>
+              <span class="ar">→</span>
+              <div class="box"><span class="lbl">Gate</span><span class="sage">Enforced in code</span></div>
+            </div>
+          </div>
+          <div class="line"><span class="tag sage">Release</span>
+            <div class="lane">
+              <div class="box"><span class="lbl">Ask</span>Start it from the conversation</div>
+              <span class="ar">→</span>
+              <div class="box sage-b fill"><span class="lbl">Release</span>Shows inputs. Triggers after a yes, reports back</div>
+              <span class="ar">→</span>
+              <div class="box"><span class="lbl">Gate</span><span class="sage">Enforced in code</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="bottom">Request wording cannot skip the review or release gate. <span class="dim">Only CI, scheduled jobs and allowlisted bots bypass them, by server setting.</span></div>
+      </div>
+    </figure>
+
+    <h2>The bug channel</h2>
+    <p>Every team has one: screenshots, half sentences, two people describing the same bug in different words, and a third asking whether it is already filed.</p>
+    <p>A QA lead can read that channel, write the bugs down, and leave a note on the GitHub issue. You can also ask a simpler question first: what is this channel even talking about? The raw conversation stays available to check, because a summary of a bug hunt is only useful if a person can see what it was summarised from.</p>
+
+    <h2>Two doors, one bench</h2>
+    <p>Slack is the door for work that already lives in a channel. The laptop chat is the door for trying a single specialist before you invite anyone to a workspace. Both doors open onto the same bench.</p>
+
+    <figure class="ill"><div class="frame"><svg viewBox="0 0 1600 900" role="img" aria-label="One warm room seen through two openings. On the left, a laptop on a wooden desk; on the right, a phone held in a hand. Both show soft chat blocks. Behind both openings is the same shared table and empty chairs."><defs>
+  <filter id="grain-door" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.18  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.09 0"/>
+  </filter>
+  <filter id="soft-door"><feGaussianBlur stdDeviation="5"/></filter>
+  <linearGradient id="beam-door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6df" stop-opacity="0.6"/><stop offset="1" stop-color="#fff6df" stop-opacity="0"/></linearGradient>
+</defs><rect width="1600" height="900" fill="#f7f1e6"/><rect y="600" width="1600" height="300" fill="#e2d5bf"/><rect x="650" y="170" width="300" height="300" fill="#fbf6ea"/><g stroke="#6a635a" stroke-width="8" fill="none" opacity="0.5"><rect x="650" y="170" width="300" height="300"/><path d="M800,170 V470 M650,320 H950"/></g><polygon points="650,170 950,170 1250,900 350,900" fill="url(#beam-door)" opacity="0.6"/><path d="M520,0 V230" stroke="#46423d" stroke-width="3"/><path d="M482,262 Q520,206 558,262 Z" fill="#c48f3c"/><path d="M800,0 V230" stroke="#46423d" stroke-width="3"/><path d="M762,262 Q800,206 838,262 Z" fill="#c48f3c"/><path d="M1080,0 V230" stroke="#46423d" stroke-width="3"/><path d="M1042,262 Q1080,206 1118,262 Z" fill="#c48f3c"/><rect x="380" y="470" width="110" height="140" rx="24" fill="#46423d"/><rect x="560" y="470" width="110" height="140" rx="24" fill="#46423d"/><rect x="740" y="470" width="110" height="140" rx="24" fill="#46423d"/><rect x="920" y="470" width="110" height="140" rx="24" fill="#46423d"/><rect x="1100" y="470" width="110" height="140" rx="24" fill="#46423d"/><polygon points="300,580 1300,580 1360,640 240,640" fill="#c19a6b"/><rect x="240" y="640" width="1120" height="16" fill="#8b6641"/><rect x="280" y="656" width="18" height="170" fill="#8b6641"/><rect x="1302" y="656" width="18" height="170" fill="#8b6641"/><rect x="430" y="660" width="120" height="150" rx="24" fill="#6a635a"/><rect x="760" y="660" width="120" height="150" rx="24" fill="#6a635a"/><rect x="1090" y="660" width="120" height="150" rx="24" fill="#6a635a"/><polygon points="170,700 730,700 730,820 170,820" fill="#8b6641"/><rect x="170" y="694" width="560" height="10" fill="#c19a6b"/><polygon points="320,722 580,722 560,694 340,694" fill="#6a635a"/><polygon points="340,696 560,696 572,520 328,520" fill="#2e2c29"/><polygon points="352,684 548,684 558,534 342,534" fill="#3b3935"/><rect x="356" y="550" width="110" height="18" rx="9" fill="#9fb1c0"/><rect x="440" y="580" width="104" height="18" rx="9" fill="#d9b26f"/><rect x="356" y="610" width="130" height="18" rx="9" fill="#e2d5bf"/><rect x="460" y="642" width="84" height="18" rx="9" fill="#d9b26f"/><path d="M1330,860 L1196,716" stroke="#6f879b" stroke-width="78" stroke-linecap="round"/><rect x="1172" y="676" width="56" height="60" rx="24" fill="#8a5a3c"/><ellipse cx="1158" cy="640" rx="62" ry="58" fill="#8a5a3c"/><rect x="1098" y="470" width="120" height="214" rx="18" fill="#2e2c29"/><rect x="1108" y="484" width="100" height="186" rx="9" fill="#3b3935"/><rect x="1116" y="500" width="62" height="15" rx="7.5" fill="#9fb1c0"/><rect x="1140" y="526" width="60" height="15" rx="7.5" fill="#d9b26f"/><rect x="1116" y="552" width="76" height="15" rx="7.5" fill="#e2d5bf"/><rect x="1152" y="580" width="48" height="15" rx="7.5" fill="#d9b26f"/><rect x="1116" y="606" width="56" height="15" rx="7.5" fill="#9fb1c0"/><rect x="1202" y="566" width="34" height="24" rx="12" fill="#8a5a3c"/><rect x="1202" y="598" width="34" height="24" rx="12" fill="#8a5a3c"/><rect x="1202" y="630" width="34" height="24" rx="12" fill="#8a5a3c"/><rect x="1196" y="660" width="34" height="24" rx="12" fill="#8a5a3c"/><rect x="1072" y="612" width="30" height="74" rx="15" fill="#8a5a3c" transform="rotate(-28 1087 649)"/><path d="M0,0 H1600 V900 H0 Z M170,120 H730 V820 H170 Z M870,120 H1430 V820 H870 Z" fill="#cdbb98" fill-rule="evenodd"/><g fill="none" stroke="#6a635a" stroke-opacity="0.35" stroke-width="12"><rect x="164" y="114" width="572" height="712"/><rect x="864" y="114" width="572" height="712"/></g><rect y="820" width="1600" height="80" fill="#b9a47f"/><rect width="1600" height="900" filter="url(#grain-door)"/></svg></div><figcaption>Two doors, one bench: Slack and the laptop chat reach the same specialists.</figcaption></figure>
+
+    <p>That bench is wider than the stories above, and much of it grew up around low-code tools. Decision rules live in GoRules, workflows in BuildShip, and backends in Xano. Supabase holds a knowledge base synced from those tools, including the rule files and the Xano files, so an agent can look up what your team has actually built instead of guessing. There is a specialist who can tell you how to call an API, with the example, the login it expects and the permission a client needs. Another runs the browser and phone checks you would otherwise set up by hand, and another keeps a project board moving.</p>
+    <p>You will not memorise the list, and you are not meant to. You describe the job to the coordinator, and the handoff happens behind the mention.</p>
+    <p>Why sixteen specialists instead of one capable agent? Because each one gets a narrow set of tools and only the access its job needs. The rules analyst cannot edit rules. The incident reader has no deploy button. When a specialist gets something wrong, and sometimes one will, the damage is limited to what that one job could touch. That is the core design decision, more than the routing.</p>
+
+    <figure class="fig">
+      <div class="card" role="img" aria-label="The bench of sixteen specialists in five groups: rules and workflows, review, build and ship, operate and test, and keeping work moving. Slack goes through the coordinator; the laptop chat reaches the same specialists; one registry drives both.">
+        <div class="k">The bench · 16 specialists</div>
+        <div class="t">You describe the job. The coordinator picks the hands.</div>
+        <div class="bench">
+          <div class="svc blue-b"><div class="n blue">rules &amp; workflows</div><ul><li>Business Rules Engineer</li><li>Business Rules Analyst <span class="dim">(read-only)</span></li><li>API Builder Engineer <span class="dim">(BuildShip)</span></li><li>API Builder Analyst <span class="dim">(read-only)</span></li></ul></div>
+          <div class="svc clay-b"><div class="n clay">review</div><ul><li>Code Reviewer</li><li>Security Reviewer</li></ul></div>
+          <div class="svc ochre-b"><div class="n ochre">build &amp; ship</div><ul><li>Issue-to-PR Engineer</li><li>Modify-PR Engineer</li><li>OpenSpec Planner</li><li>Spec-based Coder</li><li>Release Automation Engineer</li></ul></div>
+          <div class="svc sage-b"><div class="n sage">operate &amp; test</div><ul><li>System Analysis Engineer</li><li>Web Quality Automation Engineer</li><li>QA Manager</li></ul></div>
+          <div class="svc"><div class="n dim">keep it moving</div><ul><li>GitHub Project Board Assistant</li><li>API Reference Analyst</li></ul></div>
+        </div>
+        <div class="rule"><span><b>Slack</b> → @Conductor → coordinator</span><span><b>Laptop</b> → same specialists</span><span><b>One registry</b> → roster, routing, classifier</span></div>
+      </div>
+    </figure>
+
+    <p>If your team has a job the list does not cover, you can add your own specialist. Each one is described once, in a single registry, and the Slack roster, the coordinator’s routing and the channel classifier all read from it. You still write the agent and register it, but the roster cannot drift into two versions of the truth.</p>
+
+    <h2>When it gets something wrong</h2>
+    <p>It will, sometimes: it may route a request to the wrong specialist, or a pull request may be close but not right. The fix is to reply in the same thread. Tell the coordinator what you meant and it can hand the job to a different specialist. Follow-up changes to a pull request go to the modify-PR engineer, which pushes them onto the same branch, so the review history stays in one place. Anything else can simply be asked again, with the earlier conversation still there for context.</p>
+
+    <h2>Bring your own tools</h2>
+    <p>Conductor arrives empty. Your rules, workflows, monitoring and repositories stay where they already are, and you point it at them. Leave a key blank and that part of the bench simply stays quiet.</p>
+    <p>There is one real requirement. Conductor sends every model call through an OpenAI-compatible endpoint, and the project expects a LiteLLM proxy. Until that endpoint is set up, no agent will reply.</p>
+
+    <figure class="fig">
+      <div class="card" role="img" aria-label="Under the hood: Google ADK runs the agents and the laptop chat; a LiteLLM endpoint carries every model call; one agent registry drives the roster, routing and classifier; Supabase holds the knowledge base synced from GoRules and Xano plus sessions and memory; Langfuse traces handoffs, model calls and tool calls when enabled.">
+        <div class="k">Under the hood</div>
+        <div class="t">Five pieces, all replaceable.</div>
+        <div class="bench">
+          <div class="svc blue-b"><div class="n blue">Google ADK</div><div class="d">Runs the agents, the handoffs and the laptop chat</div></div>
+          <div class="svc ochre-b"><div class="n ochre">LiteLLM endpoint</div><div class="d">Every model call, OpenAI-compatible. Required</div></div>
+          <div class="svc sage-b"><div class="n sage">Agent registry</div><div class="d">One description per specialist. Drives roster, routing and classifier</div></div>
+          <div class="svc clay-b"><div class="n clay">Supabase</div><div class="d">Knowledge base synced from GoRules and Xano, plus sessions and memory</div></div>
+          <div class="svc"><div class="n dim">Langfuse</div><div class="d">Traces every handoff, model call and tool call. Optional</div></div>
+        </div>
+      </div>
+    </figure>
+
+    <h2>Security, and what the agents can touch</h2>
+    <p>A few choices are there because teams get burned by the casual version of this idea.</p>
+    <p>Commands run in a separate code-executor container, not in the process that holds the conversation, and the API and Slack containers run read-only. GitHub access goes through a GitHub App. Its installation tokens expire after an hour, and agents only act on repositories in the organisations you list in <code>ALLOWED_GITHUB_ORGS</code>. Every API path except health checks expects a Cloudflare Access token, so put Cloudflare Access, or an equivalent, in front of anything on the public internet. The laptop chat has no login of its own, so it should stay on your laptop.</p>
+    <p>In Slack, you list who gets write access and who gets read access, by email, and the read list only reaches the read-only specialists. Teams that already use Okta can point it at their groups instead. Until you list someone, the bot answers everyone with a note that authorization is not set up and runs nothing. Closed is the default, and we would rather say so plainly.</p>
+
+    <figure class="fig">
+      <div class="card" role="img" aria-label="Defaults. Commands run in a separate code-executor container. GitHub uses App tokens that expire in an hour, limited to an organisation allowlist. The API expects Cloudflare Access tokens. Slack refuses requests until you list who may use it. The laptop chat has no login. Supabase data has no automatic expiry. Langfuse tracing is off until enabled.">
+        <div class="k">Defaults · What is on, what is off</div>
+        <div class="t">Arrives empty. You point it at things.</div>
+        <div class="layers">
+          <div class="layer h"><span>Area</span><span>How it works</span><span>Default</span></div>
+          <div class="layer"><span class="ln sage">commands</span><span>Separate code-executor container. API and Slack containers read-only</span><span class="q">Always</span></div>
+          <div class="layer"><span class="ln sage">github</span><span>GitHub App tokens that expire in an hour. Org allowlist</span><span class="q">Always</span></div>
+          <div class="layer"><span class="ln blue">api</span><span>Cloudflare Access token on every path except health checks</span><span class="q">Needed for internet-facing use</span></div>
+          <div class="layer"><span class="ln clay">slack</span><span>Write and read lists by email, or Okta groups. Read reaches read-only specialists only</span><span class="clay">Closed to everyone until set</span></div>
+          <div class="layer"><span class="ln blue">laptop</span><span>Local chat with no login of its own</span><span class="q">Your machine only</span></div>
+          <div class="layer"><span class="ln sage">writes</span><span>Reviews, releases and issue-to-PR code changes wait for a yes in the thread. The bot does not approve PRs by default</span><span class="q">Always, except CI, scheduled runs and allowlisted release bots</span></div>
+          <div class="layer"><span class="ln clay">data</span><span>Sessions, memory and knowledge base in Supabase</span><span class="clay">No automatic expiry</span></div>
+          <div class="layer"><span class="ln dim">tracing</span><span>Langfuse traces of handoffs, model and tool calls</span><span class="q">Off until enabled</span></div>
+        </div>
+        <div class="bottom">On the public internet? <span class="dim">Cloudflare Access in front, user lists or Okta groups on.</span></div>
+      </div>
+    </figure>
+
+    <p>The agents also read text that anyone can write: pull request diffs, issue bodies, Slack messages. Some of them can write as well. So assume that, sooner or later, a hostile instruction will turn up inside a diff, and limit what it could do. The automated GitHub pipelines and the bug-channel reader wrap that text in labelled blocks and tell the model to treat it as data, not instructions. That lowers the risk without removing it, so the containment matters more: the sandbox container, the organisation allowlist, tokens that expire within the hour, read-only specialists with no write tools to misuse, and the confirmation gates in front of reviews, releases and issue-to-PR code changes. If a planted instruction convinces the reviewer to post or the release specialist to start a workflow, the tool still waits for a person in the thread. Specialists outside those gates, such as the spec planner and the modify-PR engineer, can still push or open pull requests on their own, inside the same sandbox, allowlist and token limits.</p>
+    <p>Be clear about where data goes, too. Whatever an agent reads to do the job, including your message, the diff, the rule file and the tool output, is sent to the model provider behind your LiteLLM endpoint. Supabase keeps conversation sessions and memory, plus the knowledge base synced from your tools. Nothing expires that data automatically, so set the retention your organisation needs. If you switch on Langfuse, prompts and outputs are sent there as well, unless you turn on the settings that hide them.</p>
+
+    <h2>What we measured</h2>
+    <p>With Langfuse switched on, every handoff, model call and tool call is traced, so you can see which specialist took a request and what it did. Token counts and cost are logged for every turn by default.</p>
+    <p>To check whether it actually works, the repository ships two evals. The routing eval holds 108 labelled requests that cover all sixteen specialists, including pairs that differ only in whether you want to read or change something. The review eval holds six small pull requests with fifteen planted bugs, from a hard-coded secret to an over-broad cloud permission, plus one clean control. We ran both on 11 November 2026 against our default model, GLM-5.3, with the review eval repeated three times.</p>
+    <p>Routing held up well. The coordinator sent 107 of the 108 requests to the right specialist, including all twelve deliberately ambiguous ones and eleven of the twelve read-or-change pairs. The one miss was a fair ambiguity: asked to change the schedule of a job called <i>nightly-sync</i>, it treated the job as one of its own scheduled tasks rather than a BuildShip workflow.</p>
+    <p>The reviewers found every planted bug on every run, but they are noisy. Across eighteen runs, the code reviewer raised 37 findings that were not in our answer key, nine of them rated high or critical. Some of those, such as missing tests on a payment path, are fair comments; others are not. On the clean pull request, both reviewers raised four minor findings every time, none above medium. The security reviewer also returned its findings in the structured format in only nine of its eighteen runs, so for the rest we scored it with a looser keyword match.</p>
+    <p>On cost and speed, at our proxy’s rates, routing a request cost about three cents and took about 9 seconds (15 seconds at the 90th percentile). Most of that is a large coordinator prompt of roughly 89,000 tokens, nearly all of it served from cache. A pull-request review cost five to six cents and took about a minute, and up to two and a quarter minutes at the 90th percentile. Those figures leave out the specialists’ own tool calls: in the eval the reviewers read the diff from the message instead of cloning the repository, so a real review costs more and takes longer. The whole run cost about $5.</p>
+
+    <figure class="fig">
+      <div class="card" role="img" aria-label="Eval results from 11 November 2026 on GLM-5.3. Routing: 107 of 108 requests reached the right specialist. Reviews: both reviewers found all 45 planted-bug instances over three runs; the code reviewer raised 37 findings outside the answer key, nine high or critical; on the clean control, four minor findings per run. Cost and speed: routing about $0.03 and 9 seconds median; a review about $0.05 to $0.06 and 65 seconds median; the whole run about $5.">
+        <div class="k">Evals · 11 Nov 2026 · GLM-5.3</div>
+        <div class="t">It routes well. The reviewers catch everything, and then some.</div>
+        <div class="layers">
+          <div class="layer h"><span>Measure</span><span>Result</span><span>Context</span></div>
+          <div class="layer"><span class="ln sage">routing</span><span><b>107/108</b> requests to the right specialist (99.1%)</span><span class="q">12/12 ambiguous, 11/12 read-or-change</span></div>
+          <div class="layer"><span class="ln sage">bugs found</span><span><b>45/45</b> planted-bug instances, both reviewers</span><span class="q">15 bugs × 3 runs</span></div>
+          <div class="layer"><span class="ln clay">noise</span><span>Code reviewer: 37 findings outside the key, 9 high or critical</span><span class="clay">Clean PR: 4 minor findings every run</span></div>
+          <div class="layer"><span class="ln ochre">format</span><span>Security reviewer gave structured findings in 9/18 runs</span><span class="q">Others scored by keyword match</span></div>
+          <div class="layer"><span class="ln blue">routing cost</span><span>~$0.03 and 9 s per request (median)</span><span class="q">15 s at p90. Coordinator only</span></div>
+          <div class="layer"><span class="ln blue">review cost</span><span>~$0.05–0.06 and ~65 s per review (median)</span><span class="q">Up to 2¼ min at p90. Diff only</span></div>
+        </div>
+        <div class="bottom">Small samples, so counts sit beside percentages. <span class="dim">Run <span class="ochre">make eval</span> to get your own.</span></div>
+      </div>
+    </figure>
+
+    <p>These are small samples, so treat the percentages loosely; they are good for catching regressions and comparing models, not for precise claims. The cases are synthetic, and real Slack traffic is messier. You can run the same evals against your own endpoint with <code>make eval</code>, and the results file records the model and the commit it ran on.</p>
+    <p>And Conductor is tuned to the stack it grew up in. Another team should expect to adjust prompts, tools and permissions before it fits.</p>
+
+    <h2>It is ours, and it is yours</h2>
+    <p>The license is MIT. The copyright line says 2026, Conductor Contributors. You can run it, change it, and add the specialist your team keeps wishing existed.</p>
+    <p>We open-sourced it because the problem is ordinary. Every company past a certain size has the 4:17 message, and while the tools differ, the waiting looks the same. A bench of specialists, one conversation, and people who read the work before it merges: that pattern should not have to be rebuilt from a blank page in every engineering organisation.</p>
+
+    <figure class="ill narrow"><div class="frame"><svg viewBox="0 0 800 1000" role="img" aria-label="A workshop table after hours: a printed document of grey unreadable lines, a pencil, a spare chair pulled out, and a window onto a city evening. A hand rests on the back of the empty chair."><defs>
+  <filter id="grain-shop" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 0.18  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.09 0"/>
+  </filter>
+  <filter id="soft-shop"><feGaussianBlur stdDeviation="5"/></filter>
+  <linearGradient id="sky-shop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f879b"/><stop offset="0.6" stop-color="#9fb1c0"/><stop offset="1" stop-color="#ecd7ad"/></linearGradient>
+</defs><rect width="800" height="1000" fill="#d8cbb3"/><rect x="70" y="60" width="660" height="500" fill="url(#sky-shop)"/><rect x="70" y="350" width="90" height="210" fill="#46423d" opacity="0.82"/><rect x="100" y="404" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="105" y="532" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="83" y="384" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="132" y="503" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="160" y="280" width="70" height="280" fill="#46423d" opacity="0.82"/><rect x="176" y="389" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="207" y="310" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="202" y="350" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="172" y="318" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="197" y="403" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="174" y="357" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="230" y="380" width="110" height="180" fill="#46423d" opacity="0.82"/><rect x="251" y="504" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="247" y="427" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="268" y="411" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="313" y="497" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="340" y="240" width="60" height="320" fill="#46423d" opacity="0.82"/><rect x="351" y="369" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="351" y="324" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="359" y="470" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="354" y="532" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="353" y="413" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="367" y="348" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="353" y="352" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="400" y="330" width="120" height="230" fill="#46423d" opacity="0.82"/><rect x="457" y="370" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="480" y="528" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="418" y="490" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="417" y="504" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="436" y="473" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="520" y="270" width="80" height="290" fill="#46423d" opacity="0.82"/><rect x="573" y="422" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="557" y="484" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="550" y="405" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="567" y="522" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="559" y="378" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="549" y="349" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="600" y="360" width="130" height="200" fill="#46423d" opacity="0.82"/><rect x="633" y="438" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="620" y="523" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="648" y="510" width="10" height="13" fill="#d9b26f" opacity="0.9"/><rect x="673" y="463" width="10" height="13" fill="#d9b26f" opacity="0.9"/><g stroke="#46423d" stroke-width="12" fill="none"><rect x="70" y="60" width="660" height="500"/><path d="M400,60 V560 M70,300 H730"/></g><polygon points="0,610 800,610 800,1000 0,1000" fill="#a97d4f"/><rect y="600" width="800" height="14" fill="#c19a6b"/><g transform="rotate(-6 330 790)"><rect x="200" y="660" width="260" height="300" fill="#f7f1e6"/><rect x="226" y="690" width="220" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="706" width="200" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="722" width="210" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="738" width="140" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="768" width="215" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="784" width="225" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="800" width="190" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="816" width="205" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="832" width="120" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="862" width="210" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="878" width="200" height="7" rx="3" fill="#bdb3a3"/><rect x="226" y="894" width="170" height="7" rx="3" fill="#bdb3a3"/></g><g transform="rotate(38 520 760)"><rect x="440" y="754" width="180" height="11" fill="#c48f3c"/><polygon points="620,754 642,759.5 620,765" fill="#e2d5bf"/><rect x="432" y="754" width="10" height="11" fill="#a5493b"/></g><rect x="560" y="520" width="190" height="300" rx="40" fill="#46423d"/><rect x="580" y="540" width="150" height="260" rx="30" fill="#6a635a" opacity="0.35"/><rect x="520" y="790" width="270" height="44" rx="18" fill="#2e2c29"/><rect x="640" y="834" width="28" height="170" fill="#2e2c29"/><path d="M820,470 L700,520" stroke="#6f879b" stroke-width="54" stroke-linecap="round"/><path d="M700,500 Q650,496 636,522 Q632,546 660,548 L716,542 Z" fill="#e3bc98"/><rect width="800" height="1000" filter="url(#grain-shop)"/></svg></div><figcaption>The work is open. Pull up a chair.</figcaption></figure>
+
+    <p>The setup guide is in the project README. Start with the laptop chat as soon as your LiteLLM endpoint answers; Slack, GitHub and the rest can wait until you want them.</p>
+
+    <div class="cta">
+      <span class="l">Get the code · MIT license</span>
+      <a href="https://github.com/deriv-com/conductor">github.com/deriv-com/conductor</a>
+      <span class="d">You need an OpenAI-compatible model endpoint (LiteLLM). Everything else is optional.</span>
+    </div>
+
+    <p>Next Tuesday, someone will paste another complaint. This time, the first reply can be the explanation, the review, or a pull request that is waiting for someone to read it.</p>
+
+    <p class="footnote">The specialist list reflects the project’s agent registry at the time of writing. Customer, team and internal details have been left out.</p>
+  </article>
+</div>
+</body>
+</html>

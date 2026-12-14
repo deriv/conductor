@@ -1,0 +1,6 @@
+service_name,repository,confidence,notes
+database-example,your-org/database-example,confirmed,Example database schema source (sync-database-schema Edge Function)
+example-business-rules,your-org/example-business-rules,confirmed,Example business rules source (sync-business-rules)
+example-service,your-org/example-service,confirmed,Example backend service (replace with your own mapping)
+example-web-app,your-org/example-web-app,suggested,Predicted from repository name (gh repo list your-org)
+go-service-template,your-org/service-template,confirmed,Scaffold template for new microservices — not a live service; used only when recommending a brand-new repository
