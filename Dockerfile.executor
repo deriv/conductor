@@ -4,7 +4,7 @@
 # Built and deployed separately from the main conductor-server image.
 # Based on the Playwright image (Chromium/Firefox/WebKit prebaked at
 # /ms-playwright, pinned to the same minor as @playwright/test below).
-FROM mcr.microsoft.com/playwright:v1.61.0-noble@sha256:57b65fdc9ceabe0ef613124c7bbe2babcf9362c4d85e382fe3b03604e84b428a
+FROM mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
 
 ENV DEBIAN_FRONTEND=noninteractive \
     OPENSSL_armcap=0 \
