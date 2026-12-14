@@ -1,5 +1,5 @@
 # Dockerfile for Browser Control Server (using Playwright)
-FROM mcr.microsoft.com/playwright:v1.61.0-noble@sha256:57b65fdc9ceabe0ef613124c7bbe2babcf9362c4d85e382fe3b03604e84b428a
+FROM mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
 
 # Install runtime deps and patch OpenSSL (CVE-2025-15467: openssl >= 3.0.13-0ubuntu3.7 on Noble).
 RUN sed -E -i 's@http://(archive[.]ubuntu[.]com|security[.]ubuntu[.]com|ports[.]ubuntu[.]com)@https://\1@g' \
