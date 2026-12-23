@@ -59,12 +59,8 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported privately to the maintainers [@goldius-deriv](https://github.com/goldius-deriv),
-[@rongwei-Deriv](https://github.com/rongwei-Deriv), or
-[@raju-deriv](https://github.com/raju-deriv), using a private contact method listed
-on their GitHub profiles. If no private contact method is available, open an
-issue asking a maintainer to arrange a private conversation; include no incident
-details, names of affected people, or other sensitive information in that issue.
+reported to the community leaders responsible for enforcement at
+[opensource-conduct@deriv.com](mailto:opensource-conduct@deriv.com).
 
 All complaints will be reviewed and investigated promptly and fairly.
 
