@@ -93,6 +93,9 @@ override-dependencies = [
     "msgpack>=1.2.3",
     "multidict>=6.9.1",
     "pip>=26.2.0",
+    # cloudsplaining (via checkov) still declares policy-sentry<0.16. 0.17.0
+    # replaces orjson (no fixed release for its advisories) with meteorjson.
+    "policy-sentry>=0.17.0",
     "pyasn1>=0.6.5",
     "pyjwt>=2.15.0",
     "setuptools>=84.1.0",

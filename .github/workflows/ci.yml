@@ -30,7 +30,9 @@ jobs:
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync bandit -c pyproject.toml -r . -q
       - name: Audit installed Python dependencies
-        run: uv tool run --from pip-audit pip-audit --path .venv/lib/python3.13/site-packages
+        # CVE-2026-137940: Pillow ImageMath, no fixed release (<= 13.0.0).
+        # Nothing here or in installed deps uses ImageMath. Remove when Pillow ships a fix.
+        run: uv tool run --from pip-audit pip-audit --path .venv/lib/python3.13/site-packages --ignore-vuln CVE-2026-137940
       - run: uv run --no-sync pytest tests -q
       - name: Exercise actual API and executor processes
         run: uv run --no-sync python scripts/ci/smoke_runtime.py
